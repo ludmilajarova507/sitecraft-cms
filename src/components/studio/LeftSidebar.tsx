@@ -1,0 +1,387 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Puzzle,
+  Database,
+  Eye,
+  EyeOff,
+  GripVertical,
+  Image as ImageIcon,
+  Layers,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import { BLOCK_PRESET_LIST } from "@/lib/block-presets";
+import { STUDIO_I18N } from "@/lib/i18n-studio";
+import { TEMPLATE_META } from "@/lib/templates";
+import { useProjectStore } from "@/store/useProjectStore";
+import type { BlockType } from "@/types/project";
+
+interface LeftSidebarProps {
+  onPaletteDragStart: (type: BlockType) => void;
+  onPaletteDragEnd: () => void;
+}
+
+export function LeftSidebar({
+  onPaletteDragStart,
+  onPaletteDragEnd,
+}: LeftSidebarProps) {
+  const activeTab = useProjectStore((s) => s.activeTab);
+  const project = useProjectStore((s) => s.project);
+  const selectedBlockId = useProjectStore((s) => s.selectedBlockId);
+  const uiLocale = useProjectStore((s) => s.uiLocale);
+  const contentLocale = useProjectStore((s) => s.contentLocale);
+
+  const addBlock = useProjectStore((s) => s.addBlock);
+  const selectBlock = useProjectStore((s) => s.selectBlock);
+  const toggleHideBlock = useProjectStore((s) => s.toggleHideBlock);
+  const deleteBlock = useProjectStore((s) => s.deleteBlock);
+  const selectTemplate = useProjectStore((s) => s.selectTemplate);
+  const setActivePage = useProjectStore((s) => s.setActivePage);
+  const addPage = useProjectStore((s) => s.addPage);
+  const deletePage = useProjectStore((s) => s.deletePage);
+  const updateProjectTheme = useProjectStore((s) => s.updateProjectTheme);
+
+  const [newPageTitle, setNewPageTitle] = useState("");
+  const [newPageSlug, setNewPageSlug] = useState("");
+
+  const t = STUDIO_I18N[uiLocale];
+  const activePage = project.pages.find((p) => p.id === project.activePageId);
+
+  const handleCreatePage = () => {
+    if (!newPageTitle.trim()) return;
+    const autoSlug =
+      newPageSlug.trim() ||
+      newPageTitle
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") ||
+      `page-${project.pages.length + 1}`;
+    addPage(newPageTitle, newPageTitle, autoSlug);
+    setNewPageTitle("");
+    setNewPageSlug("");
+  };
+
+  return (
+    <aside
+      data-testid="left-panel-scroll"
+      className="w-[268px] shrink-0 h-full overflow-y-auto overscroll-contain studio-scroll bg-[#111215] border-r border-[#23252A] flex flex-col"
+    >
+      {activeTab === "blocks" ? (
+        <div className="flex flex-col">
+          {/* Block Library Header */}
+          <div className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between">
+            <span className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5]">
+              {t.left.libraryTitle}
+            </span>
+            <span className="font-mono-tech text-[10px] text-[#656D79]">
+              {BLOCK_PRESET_LIST.length}
+            </span>
+          </div>
+
+          <div className="px-3 py-1.5 border-b border-[#23252A] bg-[#0F1013] text-[10px] text-[#98A0AC]">
+            {t.left.addHint}
+          </div>
+
+          {/* Ultra-dense 2-column cell grid of blocks */}
+          <div className="grid grid-cols-2">
+            {BLOCK_PRESET_LIST.map((preset) => (
+              <button
+                key={preset.type}
+                type="button"
+                draggable
+                data-testid={`preset-block-${preset.type}`}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("text/sitecraft-preset", preset.type);
+                  e.dataTransfer.effectAllowed = "copy";
+                  onPaletteDragStart(preset.type);
+                }}
+                onDragEnd={onPaletteDragEnd}
+                onClick={() => addBlock(preset.type)}
+                className="group text-left p-2.5 border-b border-r border-[#23252A] even:border-r-0 hover:bg-[#16181D] transition-colors cursor-grab active:cursor-grabbing flex flex-col gap-1"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-tech text-[9px] px-1 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#98A0AC] group-hover:border-[#2563EB] group-hover:text-[#F1F3F5]">
+                    {preset.code}
+                  </span>
+                  <GripVertical
+                    className="w-3 h-3 text-[#4B525E] group-hover:text-[#98A0AC]"
+                    strokeWidth={1.5}
+                  />
+                </div>
+                <span className="text-[11px] font-medium text-[#E5E7EB] leading-tight">
+                  {t.inspector.blockNames[preset.type]}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* Layers Tree */}
+          <div className="px-3 py-2 border-b border-[#23252A] bg-[#0F1013] flex items-center justify-between">
+            <span className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] flex items-center gap-1.5">
+              <Layers className="w-3 h-3 text-[#98A0AC]" strokeWidth={1.5} />
+              {t.left.layersTitle}
+            </span>
+            <span className="font-mono-tech text-[10px] text-[#656D79]">
+              {activePage?.blocks.length ?? 0}
+            </span>
+          </div>
+
+          <div className="flex flex-col">
+            {activePage?.blocks.map((block, index) => {
+              const selected = block.id === selectedBlockId;
+              return (
+                <div
+                  key={block.id}
+                  onClick={() => selectBlock(block.id)}
+                  className={`h-[30px] px-2.5 border-b border-[#23252A] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                    selected
+                      ? "bg-[#2563EB]/15 text-[#F1F3F5] shadow-[inset_2px_0_0_#2563EB]"
+                      : "hover:bg-[#16181D] text-[#C9CFD8]"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-mono-tech text-[9px] text-[#656D79] w-4 shrink-0">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span
+                      className={`text-[11px] truncate ${
+                        block.hidden ? "line-through text-[#656D79]" : ""
+                      }`}
+                    >
+                      {t.inspector.blockNames[block.type]}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleHideBlock(block.id);
+                      }}
+                      className="p-0.5 text-[#656D79] hover:text-[#F1F3F5] cursor-pointer"
+                      title={block.hidden ? t.canvas.show : t.canvas.hide}
+                    >
+                      {block.hidden ? (
+                        <EyeOff className="w-3 h-3" strokeWidth={1.5} />
+                      ) : (
+                        <Eye className="w-3 h-3" strokeWidth={1.5} />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteBlock(block.id);
+                      }}
+                      className="p-0.5 text-[#656D79] hover:text-[#EF4444] cursor-pointer"
+                      title={t.canvas.remove}
+                    >
+                      <Trash2 className="w-3 h-3" strokeWidth={1.5} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {activeTab === "pages" ? (
+        <div className="flex flex-col">
+          {/* Starter Templates */}
+          <div className="px-3 py-2 border-b border-[#23252A] font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5]">
+            {t.left.templatesTitle}
+          </div>
+          <div className="flex flex-col">
+            {TEMPLATE_META.map((tpl) => {
+              const active = project.templateId === tpl.id;
+              return (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  data-testid={`tpl-card-${tpl.id}`}
+                  onClick={() => selectTemplate(tpl.id)}
+                  className={`p-3 text-left border-b border-[#23252A] flex flex-col gap-1.5 transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#2563EB]/12 shadow-[inset_2px_0_0_#2563EB]"
+                      : "hover:bg-[#16181D]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-tech text-[10px] px-1.5 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#E5E7EB]">
+                      {tpl.code}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {tpl.swatches.map((hex) => (
+                        <span
+                          key={hex}
+                          className="w-3 h-3 border border-[#3B404A]"
+                          style={{ background: hex }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="text-[12px] font-medium text-[#F1F3F5]">
+                    {tpl.name[uiLocale]}
+                  </div>
+                  <div className="text-[10px] text-[#98A0AC]">
+                    {tpl.niche[uiLocale]}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Pages Manager */}
+          <div className="px-3 py-2 border-b border-[#23252A] bg-[#0F1013] font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5]">
+            {t.left.pagesTitle}
+          </div>
+          <div className="flex flex-col">
+            {project.pages.map((p) => {
+              const active = p.id === project.activePageId;
+              return (
+                <div
+                  key={p.id}
+                  onClick={() => setActivePage(p.id)}
+                  className={`h-[34px] px-3 border-b border-[#23252A] flex items-center justify-between gap-2 cursor-pointer ${
+                    active
+                      ? "bg-[#2563EB]/15 text-[#F1F3F5] shadow-[inset_2px_0_0_#2563EB]"
+                      : "hover:bg-[#16181D] text-[#C9CFD8]"
+                  }`}
+                >
+                  <div className="min-w-0 flex items-center gap-2">
+                    <span className="text-[11px] font-medium truncate">
+                      {p.title[contentLocale]}
+                    </span>
+                    <span className="font-mono-tech text-[9px] text-[#656D79]">
+                      /{p.slug}
+                    </span>
+                  </div>
+                  {project.pages.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deletePage(p.id);
+                      }}
+                      className="p-0.5 text-[#656D79] hover:text-[#EF4444] cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" strokeWidth={1.5} />
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+          <div className="p-2.5 border-b border-[#23252A] flex flex-col gap-1.5">
+            <input
+              type="text"
+              value={newPageTitle}
+              onChange={(e) => setNewPageTitle(e.target.value)}
+              placeholder={t.left.newPagePlaceholder}
+              className="h-[26px] px-2 bg-[#16181D] border border-[#23252A] text-[11px] text-[#F1F3F5] focus:outline-none focus:border-[#2563EB]"
+            />
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={newPageSlug}
+                onChange={(e) => setNewPageSlug(e.target.value)}
+                placeholder="slug"
+                className="flex-1 min-w-0 h-[26px] px-2 font-mono-tech bg-[#16181D] border border-[#23252A] text-[11px] text-[#F1F3F5] focus:outline-none focus:border-[#2563EB]"
+              />
+              <button
+                type="button"
+                onClick={handleCreatePage}
+                className="h-[26px] px-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-medium flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3 h-3" strokeWidth={2} />
+                {t.left.addPageBtn}
+              </button>
+            </div>
+          </div>
+
+          {/* Global Theme Tokens */}
+          <div className="px-3 py-2 border-b border-[#23252A] bg-[#0F1013] font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5]">
+            {t.left.themeTitle}
+          </div>
+          <div className="grid grid-cols-2">
+            {(
+              [
+                { key: "surface", label: "Surface" },
+                { key: "darkSurface", label: "Dark" },
+                { key: "accent", label: "Accent" },
+                { key: "ink", label: "Ink" },
+              ] as const
+            ).map((tok) => (
+              <label
+                key={tok.key}
+                className="p-2 border-b border-r border-[#23252A] even:border-r-0 flex items-center justify-between gap-2 text-[10px] text-[#98A0AC] cursor-pointer"
+              >
+                <span className="font-mono-tech uppercase">{tok.label}</span>
+                <input
+                  type="color"
+                  value={project.theme[tok.key]}
+                  onChange={(e) =>
+                    updateProjectTheme({ [tok.key]: e.target.value })
+                  }
+                  className="w-5 h-5 bg-transparent border border-[#3B404A] cursor-pointer"
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {activeTab === "chrome" ? (
+        <div className="flex flex-col">
+          <div className="px-3 py-2 border-b border-[#23252A] font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] flex items-center gap-1.5">
+            <Puzzle className="w-3.5 h-3.5 text-[#98A0AC]" strokeWidth={1.5} />
+            {t.left.chromeTitle}
+          </div>
+          <div className="p-3 border-b border-[#23252A] text-[11px] text-[#98A0AC] leading-relaxed">
+            <div className="font-mono-tech text-[10px] text-[#F1F3F5] mb-1.5">
+              POST /api/blocks/import
+            </div>
+            Подключение API-импорта блоков из Chrome-расширения, санитизация HTML,
+            Design Prompt шторка и runtime-компиляция Tailwind выполняются на Шаге 2.
+          </div>
+        </div>
+      ) : null}
+
+      {activeTab === "cms" ? (
+        <div className="flex flex-col">
+          <div className="px-3 py-2 border-b border-[#23252A] font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] flex items-center gap-1.5">
+            <Database className="w-3.5 h-3.5 text-[#98A0AC]" strokeWidth={1.5} />
+            {t.left.cmsTitle}
+          </div>
+          <div className="p-3 border-b border-[#23252A] text-[11px] text-[#98A0AC] leading-relaxed">
+            <div className="flex justify-between font-mono-tech text-[10px] text-[#F1F3F5] mb-2">
+              <span>{project.cmsMode.toUpperCase()}</span>
+              <span>{project.items.length} REC</span>
+            </div>
+            Полноценная таблица Мини-CMS со Slide-over редактором на RU/UZ и управлением
+            категориями подключается на Шаге 4.
+          </div>
+        </div>
+      ) : null}
+
+      {activeTab === "media" ? (
+        <div className="flex flex-col">
+          <div className="px-3 py-2 border-b border-[#23252A] font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] flex items-center gap-1.5">
+            <ImageIcon className="w-3.5 h-3.5 text-[#98A0AC]" strokeWidth={1.5} />
+            {t.left.mediaTitle}
+          </div>
+          <div className="p-3 border-b border-[#23252A] text-[11px] text-[#98A0AC] leading-relaxed">
+            <div className="font-mono-tech text-[10px] text-[#F1F3F5] mb-1.5">
+              SHARP // AUTO-WEBP (1600PX)
+            </div>
+            Серверная загрузка PNG/JPG/WebP, авто-сжатие в .webp и ImageUploader
+            подключаются на Шаге 3.
+          </div>
+        </div>
+      ) : null}
+    </aside>
+  );
+}

@@ -1,0 +1,556 @@
+"use client";
+
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import type {
+  BlockCardItem,
+  BlockMediaConfig,
+  BlockStyleKey,
+  BlockTextContent,
+  BlockType,
+  Breakpoint,
+  BaseBlockStyleConfig,
+  Locale,
+  ProjectTheme,
+  SiteBlock,
+  SiteProject,
+  StudioTab,
+  TemplateId,
+} from "@/types/project";
+import { createTemplateProject } from "@/lib/templates";
+import { createBlockFromPreset } from "@/lib/block-presets";
+import { createDefaultStyleForType } from "@/lib/default-styles";
+
+const MAX_HISTORY = 50;
+
+function cloneProject(project: SiteProject): SiteProject {
+  return JSON.parse(JSON.stringify(project)) as SiteProject;
+}
+
+function makeId(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function updateActivePageBlocks(
+  project: SiteProject,
+  updater: (blocks: SiteBlock[]) => SiteBlock[]
+): SiteProject {
+  return {
+    ...project,
+    pages: project.pages.map((p) =>
+      p.id === project.activePageId ? { ...p, blocks: updater(p.blocks) } : p
+    ),
+  };
+}
+
+interface StudioState {
+  project: SiteProject;
+  past: SiteProject[];
+  future: SiteProject[];
+  selectedBlockId: string | null;
+  breakpoint: Breakpoint;
+  contentLocale: Locale;
+  uiLocale: Locale;
+  activeTab: StudioTab;
+  inspectorTab: "design" | "content";
+  showHiddenBlocks: boolean;
+  hasHydrated: boolean;
+
+  setHasHydrated: (v: boolean) => void;
+  setActiveTab: (tab: StudioTab) => void;
+  setInspectorTab: (tab: "design" | "content") => void;
+  setBreakpoint: (bp: Breakpoint) => void;
+  setContentLocale: (locale: Locale) => void;
+  setUiLocale: (locale: Locale) => void;
+  setShowHiddenBlocks: (v: boolean) => void;
+  selectBlock: (blockId: string | null) => void;
+
+  selectTemplate: (templateId: TemplateId) => void;
+  setActivePage: (pageId: string) => void;
+  addPage: (titleRu: string, titleUz: string, slug: string) => void;
+  deletePage: (pageId: string) => void;
+  updateProjectTheme: (patch: Partial<ProjectTheme>) => void;
+
+  addBlock: (type: BlockType, insertIndex?: number) => void;
+  moveBlock: (fromIndex: number, toIndex: number) => void;
+  duplicateBlock: (blockId: string) => void;
+  toggleHideBlock: (blockId: string) => void;
+  deleteBlock: (blockId: string) => void;
+
+  updateBlockContent: (
+    blockId: string,
+    locale: Locale,
+    key: keyof BlockTextContent,
+    value: string
+  ) => void;
+  updateBlockCardItem: (
+    blockId: string,
+    itemId: string,
+    locale: Locale,
+    field: "title" | "description" | "label" | "buttonText" | "meta" | "price",
+    value: string
+  ) => void;
+  addBlockCardItem: (blockId: string) => void;
+  removeBlockCardItem: (blockId: string, itemId: string) => void;
+  updateBlockMedia: (blockId: string, patch: Partial<BlockMediaConfig>) => void;
+  updateBlockCmsConfig: (
+    blockId: string,
+    patch: { categoryId?: string; limit?: number; showFilter?: boolean }
+  ) => void;
+
+  updateBlockStyle: (
+    blockId: string,
+    breakpoint: Breakpoint,
+    patch: Partial<BaseBlockStyleConfig>
+  ) => void;
+  resetBlockStyleProperty: (
+    blockId: string,
+    breakpoint: Breakpoint,
+    key: BlockStyleKey
+  ) => void;
+  resetAllBlockStyles: (blockId: string) => void;
+
+  undo: () => void;
+  redo: () => void;
+}
+
+const initialProject = createTemplateProject("news-portal");
+const initialSelectedId = initialProject.pages[0]?.blocks[1]?.id ?? null;
+
+export const useProjectStore = create<StudioState>()(
+  persist(
+    (set, get) => {
+      const commitProject = (
+        updater: (prev: SiteProject) => SiteProject,
+        extra: Partial<StudioState> = {}
+      ) => {
+        const state = get();
+        const snapshot = cloneProject(state.project);
+        const nextProject = updater(state.project);
+        const nextPast = [...state.past, snapshot].slice(-MAX_HISTORY);
+        set({
+          project: nextProject,
+          past: nextPast,
+          future: [],
+          ...extra,
+        });
+      };
+
+      return {
+        project: initialProject,
+        past: [],
+        future: [],
+        selectedBlockId: initialSelectedId,
+        breakpoint: "desktop",
+        contentLocale: "ru",
+        uiLocale: "ru",
+        activeTab: "blocks",
+        inspectorTab: "design",
+        showHiddenBlocks: true,
+        hasHydrated: false,
+
+        setHasHydrated: (v) => set({ hasHydrated: v }),
+        setActiveTab: (tab) => set({ activeTab: tab }),
+        setInspectorTab: (tab) => set({ inspectorTab: tab }),
+        setBreakpoint: (bp) => set({ breakpoint: bp }),
+        setContentLocale: (locale) => set({ contentLocale: locale }),
+        setUiLocale: (locale) => set({ uiLocale: locale }),
+        setShowHiddenBlocks: (v) => set({ showHiddenBlocks: v }),
+        selectBlock: (blockId) => set({ selectedBlockId: blockId }),
+
+        selectTemplate: (templateId) => {
+          const next = createTemplateProject(templateId);
+          const defaultBlock =
+            next.pages[0]?.blocks[1]?.id ?? next.pages[0]?.blocks[0]?.id ?? null;
+          commitProject(() => next, { selectedBlockId: defaultBlock });
+        },
+
+        setActivePage: (pageId) => {
+          const state = get();
+          const target = state.project.pages.find((p) => p.id === pageId);
+          if (!target) return;
+          set({
+            project: { ...state.project, activePageId: pageId },
+            selectedBlockId: target.blocks[0]?.id ?? null,
+          });
+        },
+
+        addPage: (titleRu, titleUz, slugRaw) => {
+          const slug =
+            slugRaw
+              .toLowerCase()
+              .replace(/[^a-z0-9-]+/g, "-")
+              .replace(/^-|-$/g, "") || `page-${Date.now().toString(36)}`;
+          const newPageId = makeId("page");
+          const heroBlock = createBlockFromPreset("hero", makeId("b"));
+          commitProject(
+            (prev) => ({
+              ...prev,
+              activePageId: newPageId,
+              pages: [
+                ...prev.pages,
+                {
+                  id: newPageId,
+                  slug,
+                  title: {
+                    ru: titleRu.trim() || "Новая страница",
+                    uz: titleUz.trim() || titleRu.trim() || "Yangi sahifa",
+                  },
+                  blocks: [heroBlock],
+                },
+              ],
+            }),
+            { selectedBlockId: heroBlock.id }
+          );
+        },
+
+        deletePage: (pageId) => {
+          const state = get();
+          if (state.project.pages.length <= 1) return;
+          const remaining = state.project.pages.filter((p) => p.id !== pageId);
+          const nextActiveId =
+            state.project.activePageId === pageId
+              ? remaining[0].id
+              : state.project.activePageId;
+          const nextActivePage = remaining.find((p) => p.id === nextActiveId);
+          commitProject(
+            (prev) => ({
+              ...prev,
+              pages: remaining,
+              activePageId: nextActiveId,
+            }),
+            { selectedBlockId: nextActivePage?.blocks[0]?.id ?? null }
+          );
+        },
+
+        updateProjectTheme: (patch) => {
+          commitProject((prev) => ({
+            ...prev,
+            theme: { ...prev.theme, ...patch },
+          }));
+        },
+
+        addBlock: (type, insertIndex) => {
+          const block = createBlockFromPreset(type, makeId("i"));
+          commitProject(
+            (prev) =>
+              updateActivePageBlocks(prev, (blocks) => {
+                const next = [...blocks];
+                if (
+                  insertIndex !== undefined &&
+                  insertIndex >= 0 &&
+                  insertIndex <= next.length
+                ) {
+                  next.splice(insertIndex, 0, block);
+                } else {
+                  next.push(block);
+                }
+                return next;
+              }),
+            { selectedBlockId: block.id }
+          );
+        },
+
+        moveBlock: (fromIndex, toIndex) => {
+          if (fromIndex === toIndex) return;
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) => {
+              if (
+                fromIndex < 0 ||
+                fromIndex >= blocks.length ||
+                toIndex < 0 ||
+                toIndex >= blocks.length
+              ) {
+                return blocks;
+              }
+              const next = [...blocks];
+              const [moved] = next.splice(fromIndex, 1);
+              next.splice(toIndex, 0, moved);
+              return next;
+            })
+          );
+        },
+
+        duplicateBlock: (blockId) => {
+          const copyId = makeId("dup");
+          commitProject(
+            (prev) =>
+              updateActivePageBlocks(prev, (blocks) => {
+                const idx = blocks.findIndex((b) => b.id === blockId);
+                if (idx === -1) return blocks;
+                const copy = JSON.parse(JSON.stringify(blocks[idx])) as SiteBlock;
+                copy.id = copyId;
+                const next = [...blocks];
+                next.splice(idx + 1, 0, copy);
+                return next;
+              }),
+            { selectedBlockId: copyId }
+          );
+        },
+
+        toggleHideBlock: (blockId) => {
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) =>
+              blocks.map((b) =>
+                b.id === blockId ? { ...b, hidden: !b.hidden } : b
+              )
+            )
+          );
+        },
+
+        deleteBlock: (blockId) => {
+          const state = get();
+          const activePage = state.project.pages.find(
+            (p) => p.id === state.project.activePageId
+          );
+          const remaining =
+            activePage?.blocks.filter((b) => b.id !== blockId) ?? [];
+          const nextSelected =
+            state.selectedBlockId === blockId
+              ? (remaining[0]?.id ?? null)
+              : state.selectedBlockId;
+
+          commitProject(
+            (prev) => updateActivePageBlocks(prev, (blocks) => blocks.filter((b) => b.id !== blockId)),
+            { selectedBlockId: nextSelected }
+          );
+        },
+
+        updateBlockContent: (blockId, locale, key, value) => {
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) =>
+              blocks.map((b) =>
+                b.id === blockId
+                  ? {
+                      ...b,
+                      content: {
+                        ...b.content,
+                        [locale]: {
+                          ...b.content[locale],
+                          [key]: value,
+                        },
+                      },
+                    }
+                  : b
+              )
+            )
+          );
+        },
+
+        updateBlockCardItem: (blockId, itemId, locale, field, value) => {
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) =>
+              blocks.map((b) => {
+                if (b.id !== blockId || !b.items) return b;
+                return {
+                  ...b,
+                  items: b.items.map((item) => {
+                    if (item.id !== itemId) return item;
+                    if (field === "meta" || field === "price") {
+                      return { ...item, [field]: value };
+                    }
+                    return {
+                      ...item,
+                      content: {
+                        ...item.content,
+                        [locale]: {
+                          ...item.content[locale],
+                          [field]: value,
+                        },
+                      },
+                    };
+                  }),
+                };
+              })
+            )
+          );
+        },
+
+        addBlockCardItem: (blockId) => {
+          const newItem: BlockCardItem = {
+            id: makeId("card"),
+            meta: "NEW",
+            content: {
+              ru: { title: "Новый пункт", description: "Краткое описание элемента." },
+              uz: { title: "Yangi band", description: "Elementning qisqa tavsifi." },
+            },
+          };
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) =>
+              blocks.map((b) =>
+                b.id === blockId
+                  ? { ...b, items: [...(b.items ?? []), newItem] }
+                  : b
+              )
+            )
+          );
+        },
+
+        removeBlockCardItem: (blockId, itemId) => {
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) =>
+              blocks.map((b) =>
+                b.id === blockId && b.items
+                  ? { ...b, items: b.items.filter((it) => it.id !== itemId) }
+                  : b
+              )
+            )
+          );
+        },
+
+        updateBlockMedia: (blockId, patch) => {
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) =>
+              blocks.map((b) =>
+                b.id === blockId
+                  ? { ...b, media: { ...(b.media ?? {}), ...patch } }
+                  : b
+              )
+            )
+          );
+        },
+
+        updateBlockCmsConfig: (blockId, patch) => {
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) =>
+              blocks.map((b) =>
+                b.id === blockId
+                  ? {
+                      ...b,
+                      cmsConfig: {
+                        categoryId: b.cmsConfig?.categoryId ?? "all",
+                        limit: b.cmsConfig?.limit ?? 4,
+                        showFilter: b.cmsConfig?.showFilter ?? true,
+                        ...patch,
+                      },
+                    }
+                  : b
+              )
+            )
+          );
+        },
+
+        updateBlockStyle: (blockId, breakpoint, patch) => {
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) =>
+              blocks.map((b) => {
+                if (b.id !== blockId) return b;
+                if (breakpoint === "desktop") {
+                  return {
+                    ...b,
+                    styles: {
+                      ...b.styles,
+                      ...patch,
+                    },
+                  };
+                }
+                return {
+                  ...b,
+                  styles: {
+                    ...b.styles,
+                    responsive: {
+                      ...(b.styles.responsive ?? {}),
+                      [breakpoint]: {
+                        ...(b.styles.responsive?.[breakpoint] ?? {}),
+                        ...patch,
+                      },
+                    },
+                  },
+                };
+              })
+            )
+          );
+        },
+
+        resetBlockStyleProperty: (blockId, breakpoint, key) => {
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) =>
+              blocks.map((b) => {
+                if (b.id !== blockId) return b;
+                if (breakpoint === "desktop") {
+                  const defaults = createDefaultStyleForType(b.type);
+                  return {
+                    ...b,
+                    styles: {
+                      ...b.styles,
+                      [key]: defaults[key],
+                    },
+                  };
+                }
+                const nextBucket = { ...(b.styles.responsive?.[breakpoint] ?? {}) };
+                delete nextBucket[key];
+                return {
+                  ...b,
+                  styles: {
+                    ...b.styles,
+                    responsive: {
+                      ...(b.styles.responsive ?? {}),
+                      [breakpoint]: nextBucket,
+                    },
+                  },
+                };
+              })
+            )
+          );
+        },
+
+        resetAllBlockStyles: (blockId) => {
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) =>
+              blocks.map((b) =>
+                b.id === blockId
+                  ? { ...b, styles: createDefaultStyleForType(b.type) }
+                  : b
+              )
+            )
+          );
+        },
+
+        undo: () => {
+          const state = get();
+          if (state.past.length === 0) return;
+          const previous = state.past[state.past.length - 1];
+          const nextPast = state.past.slice(0, -1);
+          const nextFuture = [cloneProject(state.project), ...state.future].slice(
+            0,
+            MAX_HISTORY
+          );
+          set({
+            project: previous,
+            past: nextPast,
+            future: nextFuture,
+          });
+        },
+
+        redo: () => {
+          const state = get();
+          if (state.future.length === 0) return;
+          const next = state.future[0];
+          const nextFuture = state.future.slice(1);
+          const nextPast = [...state.past, cloneProject(state.project)].slice(
+            -MAX_HISTORY
+          );
+          set({
+            project: next,
+            past: nextPast,
+            future: nextFuture,
+          });
+        },
+      };
+    },
+    {
+      name: "sitecraft-studio-v1",
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        project: state.project,
+        selectedBlockId: state.selectedBlockId,
+        breakpoint: state.breakpoint,
+        contentLocale: state.contentLocale,
+        uiLocale: state.uiLocale,
+      }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
+    }
+  )
+);
