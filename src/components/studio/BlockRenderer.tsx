@@ -256,10 +256,17 @@ export function BlockRenderer({
         );
 
       case "cms-feed": {
+        const effectiveLocalCat =
+          activeCategory === "all" ||
+          categories.some((cat) => cat.id === activeCategory)
+            ? activeCategory
+            : "all";
         const selectedCat =
-          block.cmsConfig?.categoryId && block.cmsConfig.categoryId !== "all"
+          block.cmsConfig?.categoryId &&
+          block.cmsConfig.categoryId !== "all" &&
+          categories.some((cat) => cat.id === block.cmsConfig?.categoryId)
             ? block.cmsConfig.categoryId
-            : activeCategory;
+            : effectiveLocalCat;
         const filtered = cmsItems
           .filter((it) => it.status === "published")
           .filter((it) => selectedCat === "all" || it.categoryId === selectedCat)

@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import {
+  ArrowLeft,
+  Check,
   Database,
   Eye,
   EyeOff,
@@ -9,6 +11,7 @@ import {
   GripVertical,
   Image as ImageIcon,
   Layers,
+  Pencil,
   Plus,
   Puzzle,
   RefreshCw,
@@ -33,6 +36,8 @@ interface LeftSidebarProps {
   onPaletteDragEnd: () => void;
   onChromeDragStart: (block: CustomChromeBlock) => void;
   onChromeDragEnd: () => void;
+  selectedCmsCategoryId: string;
+  onSelectCmsCategory: (categoryId: string) => void;
 }
 
 function ChromeMiniPreview({ block }: { block: CustomChromeBlock }) {
@@ -84,6 +89,8 @@ export function LeftSidebar({
   onPaletteDragEnd,
   onChromeDragStart,
   onChromeDragEnd,
+  selectedCmsCategoryId,
+  onSelectCmsCategory,
 }: LeftSidebarProps) {
   const activeTab = useProjectStore((s) => s.activeTab);
   const project = useProjectStore((s) => s.project);
@@ -104,10 +111,21 @@ export function LeftSidebar({
   const updateBlockMedia = useProjectStore((s) => s.updateBlockMedia);
   const updateBlockStyle = useProjectStore((s) => s.updateBlockStyle);
   const breakpoint = useProjectStore((s) => s.breakpoint);
+  const setActiveTab = useProjectStore((s) => s.setActiveTab);
+  const setCmsMode = useProjectStore((s) => s.setCmsMode);
+  const addCmsCategory = useProjectStore((s) => s.addCmsCategory);
+  const updateCmsCategory = useProjectStore((s) => s.updateCmsCategory);
+  const deleteCmsCategory = useProjectStore((s) => s.deleteCmsCategory);
 
   const [newPageTitle, setNewPageTitle] = useState("");
   const [newPageSlug, setNewPageSlug] = useState("");
   const [pickedMediaUrl, setPickedMediaUrl] = useState("");
+  const [catNameRu, setCatNameRu] = useState("");
+  const [catNameUz, setCatNameUz] = useState("");
+  const [catSlug, setCatSlug] = useState("");
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editCatRu, setEditCatRu] = useState("");
+  const [editCatUz, setEditCatUz] = useState("");
 
   const t = STUDIO_I18N[uiLocale];
   const activePage = project.pages.find((p) => p.id === project.activePageId);
@@ -517,17 +535,232 @@ export function LeftSidebar({
 
       {activeTab === "cms" ? (
         <div className="flex flex-col">
-          <div className="px-3 py-2 border-b border-[#23252A] font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] flex items-center gap-1.5">
-            <Database className="w-3.5 h-3.5 text-[#98A0AC]" strokeWidth={1.5} />
-            {t.left.cmsTitle}
+          <div className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2">
+            <span className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] flex items-center gap-1.5">
+              <Database className="w-3.5 h-3.5 text-[#2563EB]" strokeWidth={1.5} />
+              {t.left.cmsTitle}
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveTab("blocks")}
+              title="Back to builder"
+              className="h-[22px] px-1.5 border border-[#23252A] hover:border-[#2563EB] font-mono-tech text-[9px] text-[#98A0AC] hover:text-[#F1F3F5] flex items-center gap-1 cursor-pointer"
+            >
+              <ArrowLeft className="w-2.5 h-2.5" strokeWidth={1.5} />
+              UI
+            </button>
           </div>
-          <div className="p-3 border-b border-[#23252A] text-[11px] text-[#98A0AC] leading-relaxed">
-            <div className="flex justify-between font-mono-tech text-[10px] text-[#F1F3F5] mb-2">
-              <span>{project.cmsMode.toUpperCase()}</span>
-              <span>{project.items.length} REC</span>
+
+          {/* CMS Mode Switch: Articles vs Products (UZS) */}
+          <div className="grid grid-cols-2 border-b border-[#23252A]">
+            <button
+              type="button"
+              data-testid="cms-mode-articles"
+              onClick={() => setCmsMode("articles")}
+              className={`h-[28px] font-mono-tech text-[9px] uppercase border-r border-[#23252A] cursor-pointer ${
+                project.cmsMode === "articles"
+                  ? "bg-[#2563EB]/20 text-[#F1F3F5]"
+                  : "bg-[#0E1014] text-[#656D79] hover:text-[#E5E7EB]"
+              }`}
+            >
+              {uiLocale === "ru" ? "Статьи" : "Maqolalar"}
+            </button>
+            <button
+              type="button"
+              data-testid="cms-mode-products"
+              onClick={() => setCmsMode("products")}
+              className={`h-[28px] font-mono-tech text-[9px] uppercase cursor-pointer ${
+                project.cmsMode === "products"
+                  ? "bg-[#2563EB]/20 text-[#F1F3F5]"
+                  : "bg-[#0E1014] text-[#656D79] hover:text-[#E5E7EB]"
+              }`}
+            >
+              {uiLocale === "ru" ? "Товары UZS" : "Tovarlar UZS"}
+            </button>
+          </div>
+
+          {/* Categories header */}
+          <div className="px-3 py-2 border-b border-[#23252A] bg-[#0F1013] flex items-center justify-between">
+            <span className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#E5E7EB]">
+              {uiLocale === "ru" ? "Категории" : "Toifalar"}
+            </span>
+            <span className="font-mono-tech text-[10px] text-[#656D79]">
+              {project.categories.length}
+            </span>
+          </div>
+
+          {/* All items row */}
+          <button
+            type="button"
+            onClick={() => onSelectCmsCategory("all")}
+            className={`h-[32px] px-3 border-b border-[#23252A] flex items-center justify-between text-left cursor-pointer ${
+              selectedCmsCategoryId === "all"
+                ? "bg-[#2563EB]/15 text-[#F1F3F5] shadow-[inset_2px_0_0_#2563EB]"
+                : "text-[#C9CFD8] hover:bg-[#16181D]"
+            }`}
+          >
+            <span className="text-[11px] font-medium">
+              {uiLocale === "ru" ? "Все записи" : "Barcha yozuvlar"}
+            </span>
+            <span className="font-mono-tech text-[9px] text-[#656D79]">
+              {project.items.length}
+            </span>
+          </button>
+
+          {/* Categories list */}
+          <div className="flex flex-col">
+            {project.categories.map((cat) => {
+              const active = selectedCmsCategoryId === cat.id;
+              const isEditing = editingCatId === cat.id;
+              const count = project.items.filter(
+                (it) => it.categoryId === cat.id
+              ).length;
+
+              if (isEditing) {
+                return (
+                  <div
+                    key={cat.id}
+                    className="p-2 border-b border-[#23252A] bg-[#0E1014] flex flex-col gap-1.5"
+                  >
+                    <input
+                      type="text"
+                      value={editCatRu}
+                      onChange={(e) => setEditCatRu(e.target.value)}
+                      placeholder="RU"
+                      className="h-[24px] px-2 text-[11px] bg-[#16181D] border border-[#23252A] text-[#F1F3F5]"
+                    />
+                    <input
+                      type="text"
+                      value={editCatUz}
+                      onChange={(e) => setEditCatUz(e.target.value)}
+                      placeholder="UZ"
+                      className="h-[24px] px-2 text-[11px] bg-[#16181D] border border-[#23252A] text-[#F1F3F5]"
+                    />
+                    <div className="flex justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setEditingCatId(null)}
+                        className="h-[22px] px-2 border border-[#23252A] text-[10px] text-[#98A0AC] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateCmsCategory(cat.id, {
+                            nameRu: editCatRu,
+                            nameUz: editCatUz,
+                          });
+                          setEditingCatId(null);
+                        }}
+                        className="h-[22px] px-2 bg-[#2563EB] text-white text-[10px] flex items-center gap-1 cursor-pointer"
+                      >
+                        <Check className="w-3 h-3" strokeWidth={2} />
+                        OK
+                      </button>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div
+                  key={cat.id}
+                  onClick={() => onSelectCmsCategory(cat.id)}
+                  className={`px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2 cursor-pointer ${
+                    active
+                      ? "bg-[#2563EB]/15 text-[#F1F3F5] shadow-[inset_2px_0_0_#2563EB]"
+                      : "text-[#C9CFD8] hover:bg-[#16181D]"
+                  }`}
+                >
+                  <div className="min-w-0 flex flex-col">
+                    <span className="text-[11px] font-medium truncate">
+                      {cat.name[uiLocale]}
+                    </span>
+                    <span className="font-mono-tech text-[9px] text-[#656D79] truncate">
+                      /{cat.slug} ({count})
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingCatId(cat.id);
+                        setEditCatRu(cat.name.ru);
+                        setEditCatUz(cat.name.uz);
+                      }}
+                      className="p-0.5 text-[#656D79] hover:text-[#F1F3F5] cursor-pointer"
+                      title="Rename"
+                    >
+                      <Pencil className="w-3 h-3" strokeWidth={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteCmsCategory(cat.id);
+                        if (selectedCmsCategoryId === cat.id) {
+                          onSelectCmsCategory("all");
+                        }
+                      }}
+                      className="p-0.5 text-[#656D79] hover:text-[#EF4444] cursor-pointer"
+                      title="Delete"
+                    >
+                      <Trash2 className="w-3 h-3" strokeWidth={1.5} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Add category form */}
+          <div className="p-2.5 border-b border-[#23252A] flex flex-col gap-1.5">
+            <span className="font-mono-tech text-[9px] uppercase text-[#656D79]">
+              {uiLocale === "ru" ? "Новая категория" : "Yangi toifa"}
+            </span>
+            <input
+              type="text"
+              data-testid="cms-cat-name-ru"
+              value={catNameRu}
+              onChange={(e) => setCatNameRu(e.target.value)}
+              placeholder={uiLocale === "ru" ? "Название (RU)" : "Nomi (RU)"}
+              className="h-[26px] px-2 bg-[#16181D] border border-[#23252A] text-[11px] text-[#F1F3F5] focus:outline-none focus:border-[#2563EB]"
+            />
+            <input
+              type="text"
+              data-testid="cms-cat-name-uz"
+              value={catNameUz}
+              onChange={(e) => setCatNameUz(e.target.value)}
+              placeholder="Nomi (UZ)"
+              className="h-[26px] px-2 bg-[#16181D] border border-[#23252A] text-[11px] text-[#F1F3F5] focus:outline-none focus:border-[#2563EB]"
+            />
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                data-testid="cms-cat-slug"
+                value={catSlug}
+                onChange={(e) => setCatSlug(e.target.value)}
+                placeholder="slug"
+                className="flex-1 min-w-0 h-[26px] px-2 font-mono-tech bg-[#16181D] border border-[#23252A] text-[10px] text-[#F1F3F5] focus:outline-none focus:border-[#2563EB]"
+              />
+              <button
+                type="button"
+                data-testid="cms-cat-add-btn"
+                onClick={() => {
+                  if (!catNameRu.trim() && !catNameUz.trim()) return;
+                  addCmsCategory(catNameRu, catNameUz, catSlug);
+                  setCatNameRu("");
+                  setCatNameUz("");
+                  setCatSlug("");
+                }}
+                className="h-[26px] px-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-medium flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <Plus className="w-3 h-3" strokeWidth={2} />
+                {t.left.addPageBtn}
+              </button>
             </div>
-            Полноценная таблица Мини-CMS со Slide-over редактором на RU/UZ и управлением
-            категориями подключается на Шаге 4.
           </div>
         </div>
       ) : null}

@@ -5,6 +5,7 @@ import { useProjectStore } from "@/store/useProjectStore";
 import type { BlockType, CustomChromeBlock } from "@/types/project";
 import { CanvasViewport } from "./CanvasViewport";
 import { ChromePromptDrawer } from "./ChromePromptDrawer";
+import { CmsWorkspace } from "./CmsWorkspace";
 import { LeftRail } from "./LeftRail";
 import { LeftSidebar } from "./LeftSidebar";
 import { RightInspector } from "./RightInspector";
@@ -24,6 +25,7 @@ export function StudioWorkspace() {
   const [customBlocks, setCustomBlocks] = useState<CustomChromeBlock[]>([]);
   const [loadingCustomBlocks, setLoadingCustomBlocks] = useState(false);
   const [promptBlock, setPromptBlock] = useState<CustomChromeBlock | null>(null);
+  const [selectedCmsCategoryId, setSelectedCmsCategoryId] = useState<string>("all");
 
   const mounted = useSyncExternalStore(
     subscribeNoop,
@@ -130,13 +132,24 @@ export function StudioWorkspace() {
           onPaletteDragEnd={() => setDraggingPreset(null)}
           onChromeDragStart={(block) => setDraggingChromeBlock(block)}
           onChromeDragEnd={() => setDraggingChromeBlock(null)}
+          selectedCmsCategoryId={selectedCmsCategoryId}
+          onSelectCmsCategory={setSelectedCmsCategoryId}
         />
-        <CanvasViewport
-          draggingPreset={draggingPreset}
-          draggingChromeBlock={draggingChromeBlock}
-          customBlocks={customBlocks}
-        />
-        <RightInspector onOpenPromptDrawer={(block) => setPromptBlock(block)} />
+        {activeTab === "cms" ? (
+          <CmsWorkspace
+            selectedCategoryId={selectedCmsCategoryId}
+            onSelectCategory={setSelectedCmsCategoryId}
+          />
+        ) : (
+          <>
+            <CanvasViewport
+              draggingPreset={draggingPreset}
+              draggingChromeBlock={draggingChromeBlock}
+              customBlocks={customBlocks}
+            />
+            <RightInspector onOpenPromptDrawer={(block) => setPromptBlock(block)} />
+          </>
+        )}
       </div>
 
       <ChromePromptDrawer

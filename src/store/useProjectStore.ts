@@ -10,6 +10,8 @@ import type {
   BlockType,
   Breakpoint,
   BaseBlockStyleConfig,
+  CmsCategory,
+  CmsItem,
   CustomChromeBlock,
   Locale,
   ProjectTheme,
@@ -21,6 +23,7 @@ import type {
 import { createTemplateProject } from "@/lib/templates";
 import { createBlockFromPreset } from "@/lib/block-presets";
 import { createDefaultStyleForType } from "@/lib/default-styles";
+import { slugifyText } from "@/lib/slugify";
 
 const MAX_HISTORY = 50;
 
@@ -71,6 +74,17 @@ interface StudioState {
   addPage: (titleRu: string, titleUz: string, slug: string) => void;
   deletePage: (pageId: string) => void;
   updateProjectTheme: (patch: Partial<ProjectTheme>) => void;
+
+  setCmsMode: (mode: "articles" | "products") => void;
+  addCmsCategory: (nameRu: string, nameUz: string, slug?: string) => string;
+  updateCmsCategory: (
+    id: string,
+    patch: { nameRu?: string; nameUz?: string; slug?: string }
+  ) => void;
+  deleteCmsCategory: (id: string) => void;
+  addCmsItem: (item: Omit<CmsItem, "id">) => string;
+  updateCmsItem: (id: string, patch: Partial<Omit<CmsItem, "id">>) => void;
+  deleteCmsItem: (id: string) => void;
 
   addBlock: (type: BlockType, insertIndex?: number) => void;
   addChromeBlock: (customBlock: CustomChromeBlock, insertIndex?: number) => void;
@@ -236,6 +250,110 @@ export const useProjectStore = create<StudioState>()(
           commitProject((prev) => ({
             ...prev,
             theme: { ...prev.theme, ...patch },
+          }));
+        },
+
+        setCmsMode: (mode) => {
+          commitProject((prev) => ({
+            ...prev,
+            cmsMode: mode,
+          }));
+        },
+
+        addCmsCategory: (nameRu, nameUz, slugRaw) => {
+          const id = makeId("cat");
+          const cleanRu = nameRu.trim() || nameUz.trim() || "Категория";
+          const cleanUz = nameUz.trim() || cleanRu;
+          const slug = slugifyText(slugRaw?.trim() || cleanUz || cleanRu, "cat");
+          const category: CmsCategory = {
+            id,
+            slug,
+            name: { ru: cleanRu, uz: cleanUz },
+          };
+          commitProject((prev) => ({
+            ...prev,
+            categories: [...prev.categories, category],
+          }));
+          return id;
+        },
+
+        updateCmsCategory: (id, patch) => {
+          commitProject((prev) => ({
+            ...prev,
+            categories: prev.categories.map((cat) => {
+              if (cat.id !== id) return cat;
+              return {
+                ...cat,
+                slug:
+                  patch.slug !== undefined && patch.slug.trim()
+                    ? slugifyText(patch.slug, "cat")
+                    : cat.slug,
+                name: {
+                  ru: patch.nameRu !== undefined ? patch.nameRu : cat.name.ru,
+                  uz: patch.nameUz !== undefined ? patch.nameUz : cat.name.uz,
+                },
+              };
+            }),
+          }));
+        },
+
+        deleteCmsCategory: (id) => {
+          commitProject((prev) => {
+            const remainingCats = prev.categories.filter((c) => c.id !== id);
+            const fallbackCatId = remainingCats[0]?.id ?? "";
+            return {
+              ...prev,
+              categories: remainingCats,
+              items: prev.items.map((item) =>
+                item.categoryId === id
+                  ? { ...item, categoryId: fallbackCatId }
+                  : item
+              ),
+            };
+          });
+        },
+
+        addCmsItem: (item) => {
+          const id = makeId("item");
+          const safeSlug = slugifyText(
+            item.slug || item.content.uz.title || item.content.ru.title,
+            "item"
+          );
+          commitProject((prev) => ({
+            ...prev,
+            items: [
+              {
+                ...item,
+                id,
+                slug: safeSlug,
+              },
+              ...prev.items,
+            ],
+          }));
+          return id;
+        },
+
+        updateCmsItem: (id, patch) => {
+          commitProject((prev) => ({
+            ...prev,
+            items: prev.items.map((item) => {
+              if (item.id !== id) return item;
+              return {
+                ...item,
+                ...patch,
+                slug:
+                  patch.slug !== undefined && patch.slug.trim()
+                    ? slugifyText(patch.slug, "item")
+                    : item.slug,
+              };
+            }),
+          }));
+        },
+
+        deleteCmsItem: (id) => {
+          commitProject((prev) => ({
+            ...prev,
+            items: prev.items.filter((item) => item.id !== id),
           }));
         },
 
