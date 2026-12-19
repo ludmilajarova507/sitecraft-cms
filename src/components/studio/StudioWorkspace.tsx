@@ -6,6 +6,7 @@ import type { BlockType, CustomChromeBlock } from "@/types/project";
 import { CanvasViewport } from "./CanvasViewport";
 import { ChromePromptDrawer } from "./ChromePromptDrawer";
 import { CmsWorkspace } from "./CmsWorkspace";
+import { ExportModal } from "./ExportModal";
 import { LeftRail } from "./LeftRail";
 import { LeftSidebar } from "./LeftSidebar";
 import { RightInspector } from "./RightInspector";
@@ -27,6 +28,7 @@ export function StudioWorkspace() {
   const [loadingCustomBlocks, setLoadingCustomBlocks] = useState(false);
   const [promptBlock, setPromptBlock] = useState<CustomChromeBlock | null>(null);
   const [selectedCmsCategoryId, setSelectedCmsCategoryId] = useState<string>("all");
+  const [exportOpen, setExportOpen] = useState(false);
 
   const mounted = useSyncExternalStore(
     subscribeNoop,
@@ -120,7 +122,7 @@ export function StudioWorkspace() {
 
   return (
     <div className="h-screen w-screen flex flex-col overflow-hidden bg-[#111215] text-[#F1F3F5]">
-      <TopBar />
+      <TopBar onOpenExport={() => setExportOpen(true)} />
       <div className="flex-1 min-h-0 flex overflow-hidden">
         <LeftRail />
         <LeftSidebar
@@ -159,6 +161,10 @@ export function StudioWorkspace() {
         onClose={() => setPromptBlock(null)}
         onInsert={(blk) => addChromeBlock(blk)}
       />
+
+      {exportOpen ? (
+        <ExportModal onClose={() => setExportOpen(false)} />
+      ) : null}
     </div>
   );
 }

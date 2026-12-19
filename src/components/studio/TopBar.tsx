@@ -23,7 +23,7 @@ import { TEMPLATE_META } from "@/lib/templates";
 import { useProjectStore } from "@/store/useProjectStore";
 import type { Breakpoint, TemplateId } from "@/types/project";
 
-export function TopBar() {
+export function TopBar({ onOpenExport }: { onOpenExport: () => void }) {
   const project = useProjectStore((s) => s.project);
   const breakpoint = useProjectStore((s) => s.breakpoint);
   const contentLocale = useProjectStore((s) => s.contentLocale);
@@ -254,14 +254,14 @@ export function TopBar() {
           {t.uiLang}:{uiLocale}
         </button>
 
-        {/* Export button (connected in Step 6) */}
+        {/* Export ZIP modal button */}
         <button
           type="button"
-          title={t.exportSoon}
-          disabled
-          className="h-full px-3.5 flex items-center gap-1.5 bg-[#1A1D24] text-[#656D79] text-[11px] font-medium cursor-not-allowed"
+          data-testid="export-zip-open-btn"
+          onClick={onOpenExport}
+          className="h-full px-3.5 flex items-center gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-medium cursor-pointer transition-colors"
         >
-          <Archive className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <Archive className="w-3.5 h-3.5" strokeWidth={1.75} />
           <span className="hidden sm:inline">{t.exportBtn}</span>
         </button>
       </div>

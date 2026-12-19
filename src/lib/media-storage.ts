@@ -68,7 +68,8 @@ export async function listMediaAssets(): Promise<MediaAsset[]> {
       let width = 0;
       let height = 0;
       try {
-        const meta = await sharp(fullPath).metadata();
+        const metaBuf = await readFile(fullPath);
+        const meta = await sharp(metaBuf).metadata();
         width = meta.width ?? 0;
         height = meta.height ?? 0;
       } catch {
