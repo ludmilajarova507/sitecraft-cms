@@ -6,6 +6,10 @@ import type {
   SiteBlock,
 } from "@/types/project";
 import { SHADOW_CSS_MAP } from "./default-styles";
+import {
+  compileTailwindFromHtml,
+  generateChromeThemeAdaptationCss,
+} from "./tailwind-runtime";
 
 function resolveFontStack(
   choice: HeadingFontChoice,
@@ -354,6 +358,17 @@ export function generateProjectCss(
     const id = `#block-${block.id}`;
     const baseDecls = buildPartialDecls(block.styles, theme, true);
     lines.push(`${id} {\n  ${baseDecls.join("\n  ")}\n}`);
+
+    if (block.type === "chrome-custom" && block.chrome?.html) {
+      const compiledChromeCss = compileTailwindFromHtml(block.chrome.html, {
+        scopeSelector: `${id} .chrome-block-surface`,
+        mode,
+      });
+      if (compiledChromeCss.trim()) {
+        lines.push(compiledChromeCss);
+      }
+      lines.push(generateChromeThemeAdaptationCss(`block-${block.id}`));
+    }
 
     const tOverride = block.styles.responsive?.tablet;
     if (tOverride && Object.keys(tOverride).length > 0) {

@@ -6,6 +6,7 @@ import {
   AlignLeft,
   AlignRight,
   ChevronDown,
+  FileCode2,
   Plus,
   RotateCcw,
   Trash2,
@@ -28,6 +29,7 @@ import type {
   AlignX,
   AlignY,
   BlockStyleKey,
+  CustomChromeBlock,
   HeadingFontChoice,
   MediaPosition,
   SectionTheme,
@@ -239,7 +241,11 @@ function ColorCell({
   );
 }
 
-export function RightInspector() {
+export function RightInspector({
+  onOpenPromptDrawer,
+}: {
+  onOpenPromptDrawer?: (block: CustomChromeBlock) => void;
+}) {
   const project = useProjectStore((s) => s.project);
   const selectedBlockId = useProjectStore((s) => s.selectedBlockId);
   const breakpoint = useProjectStore((s) => s.breakpoint);
@@ -259,6 +265,8 @@ export function RightInspector() {
   const removeBlockCardItem = useProjectStore((s) => s.removeBlockCardItem);
   const updateBlockMedia = useProjectStore((s) => s.updateBlockMedia);
   const updateBlockCmsConfig = useProjectStore((s) => s.updateBlockCmsConfig);
+  const updateChromeBlockField = useProjectStore((s) => s.updateChromeBlockField);
+  const toggleChromeAdaptTheme = useProjectStore((s) => s.toggleChromeAdaptTheme);
 
   const t = STUDIO_I18N[uiLocale].inspector;
   const activePage = project.pages.find((p) => p.id === project.activePageId);
@@ -345,6 +353,57 @@ export function RightInspector() {
           <span>Reset</span>
         </button>
       </div>
+
+      {/* Chrome-specific brand adaptation bar */}
+      {block.type === "chrome-custom" && block.chrome ? (
+        <div className="px-3 py-2 border-b border-[#23252A] bg-[#131722] flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono-tech text-[9px] uppercase text-[#98A0AC] truncate">
+              {block.chrome.domain} {"//"} {block.chrome.category}
+            </span>
+            {onOpenPromptDrawer ? (
+              <button
+                type="button"
+                onClick={() =>
+                  block.chrome &&
+                  onOpenPromptDrawer({
+                    id: block.chrome.customBlockId,
+                    name: block.chrome.name,
+                    category: block.chrome.category as CustomChromeBlock["category"],
+                    sourceUrl: block.chrome.sourceUrl,
+                    domain: block.chrome.domain,
+                    html: block.chrome.html,
+                    compiledCss: block.chrome.compiledCss,
+                    designPrompt: block.chrome.designPrompt,
+                    fields: block.chrome.fields,
+                    createdAt: "",
+                  })
+                }
+                className="h-[20px] px-1.5 border border-[#2A3347] hover:border-[#2563EB] font-mono-tech text-[9px] text-[#E5E7EB] flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <FileCode2 className="w-2.5 h-2.5" strokeWidth={1.5} />
+                Prompt
+              </button>
+            ) : null}
+          </div>
+          <label className="flex items-center justify-between gap-2 cursor-pointer">
+            <span className="text-[11px] font-medium text-[#E5E7EB]">
+              {uiLocale === "ru"
+                ? "Адаптировать под палитру сайта"
+                : "Sayt palitrasiga moslashtirish"}
+            </span>
+            <input
+              type="checkbox"
+              data-testid="chrome-adapt-theme-toggle"
+              checked={block.chrome.adaptToTheme}
+              onChange={(e) =>
+                toggleChromeAdaptTheme(block.id, e.target.checked)
+              }
+              className="accent-[#2563EB] w-3.5 h-3.5 cursor-pointer"
+            />
+          </label>
+        </div>
+      ) : null}
 
       {inspectorTab === "design" ? (
         <div className="flex flex-col">
@@ -866,7 +925,68 @@ export function RightInspector() {
             LOCALE: <span className="text-[#F1F3F5]">{contentLocale.toUpperCase()}</span>
           </div>
 
-          {(
+          {block.type === "chrome-custom" && block.chrome ? (
+            <div className="flex flex-col">
+              {Array.from(
+                new Set([
+                  ...Object.keys(block.chrome.fields.ru ?? {}),
+                  ...Object.keys(block.chrome.fields.uz ?? {}),
+                ])
+              ).map((fieldKey) => {
+                const value = block.chrome?.fields[contentLocale]?.[fieldKey] ?? "";
+                const missing = !value.trim();
+                const isLong = value.length > 70;
+                return (
+                  <div
+                    key={fieldKey}
+                    className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1"
+                  >
+                    <label className="font-mono-tech text-[9px] uppercase text-[#98A0AC] flex items-center gap-1.5">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          missing ? "bg-[#F59E0B]" : "bg-[#22C55E]"
+                        }`}
+                      />
+                      <span>{fieldKey}</span>
+                    </label>
+                    {isLong ? (
+                      <textarea
+                        rows={3}
+                        data-testid={`chrome-field-${fieldKey}`}
+                        value={value}
+                        onChange={(e) =>
+                          updateChromeBlockField(
+                            block.id,
+                            contentLocale,
+                            fieldKey,
+                            e.target.value
+                          )
+                        }
+                        className="p-2 text-[11px] bg-[#0E1014] border border-[#23252A] text-[#F1F3F5] focus:outline-none focus:border-[#2563EB] resize-y"
+                      />
+                    ) : (
+                      <input
+                        type="text"
+                        data-testid={`chrome-field-${fieldKey}`}
+                        value={value}
+                        onChange={(e) =>
+                          updateChromeBlockField(
+                            block.id,
+                            contentLocale,
+                            fieldKey,
+                            e.target.value
+                          )
+                        }
+                        className="h-[26px] px-2 text-[11px] bg-[#0E1014] border border-[#23252A] text-[#F1F3F5] focus:outline-none focus:border-[#2563EB]"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <>
+              {(
             [
               { key: "brand", label: "Brand" },
               { key: "badge", label: "Badge" },
@@ -1060,6 +1180,8 @@ export function RightInspector() {
               })}
             </div>
           ) : null}
+            </>
+          )}
         </div>
       )}
     </aside>

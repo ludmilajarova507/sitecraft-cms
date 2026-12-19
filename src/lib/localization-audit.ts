@@ -46,6 +46,21 @@ export function computeLocalizationStats(
           if (hasText(item.content.uz?.description)) uzFilled += 1;
         }
       }
+
+      if (block.type === "chrome-custom" && block.chrome) {
+        const chromeKeys = new Set([
+          ...Object.keys(block.chrome.fields.ru ?? {}),
+          ...Object.keys(block.chrome.fields.uz ?? {}),
+        ]);
+        for (const ck of chromeKeys) {
+          const rv = block.chrome.fields.ru?.[ck];
+          const uv = block.chrome.fields.uz?.[ck];
+          if (!hasText(rv) && !hasText(uv)) continue;
+          totalFields += 1;
+          if (hasText(rv)) ruFilled += 1;
+          if (hasText(uv)) uzFilled += 1;
+        }
+      }
     }
   }
 

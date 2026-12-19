@@ -10,6 +10,7 @@ import type {
   BlockType,
   Breakpoint,
   BaseBlockStyleConfig,
+  CustomChromeBlock,
   Locale,
   ProjectTheme,
   SiteBlock,
@@ -72,6 +73,14 @@ interface StudioState {
   updateProjectTheme: (patch: Partial<ProjectTheme>) => void;
 
   addBlock: (type: BlockType, insertIndex?: number) => void;
+  addChromeBlock: (customBlock: CustomChromeBlock, insertIndex?: number) => void;
+  updateChromeBlockField: (
+    blockId: string,
+    locale: Locale,
+    fieldKey: string,
+    value: string
+  ) => void;
+  toggleChromeAdaptTheme: (blockId: string, adaptToTheme: boolean) => void;
   moveBlock: (fromIndex: number, toIndex: number) => void;
   duplicateBlock: (blockId: string) => void;
   toggleHideBlock: (blockId: string) => void;
@@ -248,6 +257,97 @@ export const useProjectStore = create<StudioState>()(
                 return next;
               }),
             { selectedBlockId: block.id }
+          );
+        },
+
+        addChromeBlock: (customBlock, insertIndex) => {
+          const blockId = `chrome-${makeId("c")}`;
+          const block: SiteBlock = {
+            id: blockId,
+            type: "chrome-custom",
+            label: customBlock.name,
+            content: {
+              ru: { title: customBlock.name },
+              uz: { title: customBlock.name },
+            },
+            chrome: {
+              customBlockId: customBlock.id,
+              name: customBlock.name,
+              category: customBlock.category,
+              sourceUrl: customBlock.sourceUrl,
+              domain: customBlock.domain,
+              html: customBlock.html,
+              compiledCss: customBlock.compiledCss,
+              designPrompt: customBlock.designPrompt,
+              adaptToTheme: false,
+              fields: {
+                ru: { ...(customBlock.fields?.ru ?? {}) },
+                uz: { ...(customBlock.fields?.uz ?? {}) },
+              },
+            },
+            styles: createDefaultStyleForType("chrome-custom", {
+              paddingTop: 0,
+              paddingBottom: 0,
+              paddingX: 0,
+              containerMaxWidth: 1440,
+            }),
+          };
+          commitProject(
+            (prev) =>
+              updateActivePageBlocks(prev, (blocks) => {
+                const next = [...blocks];
+                if (
+                  insertIndex !== undefined &&
+                  insertIndex >= 0 &&
+                  insertIndex <= next.length
+                ) {
+                  next.splice(insertIndex, 0, block);
+                } else {
+                  next.push(block);
+                }
+                return next;
+              }),
+            { selectedBlockId: block.id }
+          );
+        },
+
+        updateChromeBlockField: (blockId, locale, fieldKey, value) => {
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) =>
+              blocks.map((b) => {
+                if (b.id !== blockId || !b.chrome) return b;
+                return {
+                  ...b,
+                  chrome: {
+                    ...b.chrome,
+                    fields: {
+                      ...b.chrome.fields,
+                      [locale]: {
+                        ...b.chrome.fields[locale],
+                        [fieldKey]: value,
+                      },
+                    },
+                  },
+                };
+              })
+            )
+          );
+        },
+
+        toggleChromeAdaptTheme: (blockId, adaptToTheme) => {
+          commitProject((prev) =>
+            updateActivePageBlocks(prev, (blocks) =>
+              blocks.map((b) => {
+                if (b.id !== blockId || !b.chrome) return b;
+                return {
+                  ...b,
+                  chrome: {
+                    ...b.chrome,
+                    adaptToTheme,
+                  },
+                };
+              })
+            )
           );
         },
 

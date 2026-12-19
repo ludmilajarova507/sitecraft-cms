@@ -28,7 +28,7 @@ import {
 import { STUDIO_I18N } from "@/lib/i18n-studio";
 import { generateProjectCss } from "@/lib/style-generator";
 import { useProjectStore } from "@/store/useProjectStore";
-import type { BlockType, SiteBlock } from "@/types/project";
+import type { BlockType, CustomChromeBlock, SiteBlock } from "@/types/project";
 import { BlockRenderer } from "./BlockRenderer";
 
 interface SortableBlockProps {
@@ -179,9 +179,15 @@ function SortableBlockWrapper({
 
 interface CanvasViewportProps {
   draggingPreset: BlockType | null;
+  draggingChromeBlock: CustomChromeBlock | null;
+  customBlocks: CustomChromeBlock[];
 }
 
-export function CanvasViewport({ draggingPreset }: CanvasViewportProps) {
+export function CanvasViewport({
+  draggingPreset,
+  draggingChromeBlock,
+  customBlocks,
+}: CanvasViewportProps) {
   const project = useProjectStore((s) => s.project);
   const selectedBlockId = useProjectStore((s) => s.selectedBlockId);
   const breakpoint = useProjectStore((s) => s.breakpoint);
@@ -190,6 +196,7 @@ export function CanvasViewport({ draggingPreset }: CanvasViewportProps) {
 
   const selectBlock = useProjectStore((s) => s.selectBlock);
   const addBlock = useProjectStore((s) => s.addBlock);
+  const addChromeBlock = useProjectStore((s) => s.addChromeBlock);
   const moveBlock = useProjectStore((s) => s.moveBlock);
   const duplicateBlock = useProjectStore((s) => s.duplicateBlock);
   const toggleHideBlock = useProjectStore((s) => s.toggleHideBlock);
@@ -234,7 +241,12 @@ export function CanvasViewport({ draggingPreset }: CanvasViewportProps) {
     e: React.DragEvent<HTMLDivElement>,
     idx: number
   ) => {
-    if (!e.dataTransfer.types.includes("text/sitecraft-preset") && !draggingPreset) {
+    const isPreset =
+      e.dataTransfer.types.includes("text/sitecraft-preset") || Boolean(draggingPreset);
+    const isChrome =
+      e.dataTransfer.types.includes("text/sitecraft-chrome-id") ||
+      Boolean(draggingChromeBlock);
+    if (!isPreset && !isChrome) {
       return;
     }
     e.preventDefault();
@@ -245,6 +257,20 @@ export function CanvasViewport({ draggingPreset }: CanvasViewportProps) {
   };
 
   const handlePaletteDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    const chromeId =
+      e.dataTransfer.getData("text/sitecraft-chrome-id") ||
+      draggingChromeBlock?.id;
+    if (chromeId) {
+      const found =
+        customBlocks.find((b) => b.id === chromeId) ?? draggingChromeBlock;
+      if (found) {
+        e.preventDefault();
+        addChromeBlock(found, dropIndex ?? allBlocks.length);
+        setDropIndex(null);
+        return;
+      }
+    }
+
     const preset = (e.dataTransfer.getData("text/sitecraft-preset") ||
       draggingPreset) as BlockType | null;
     if (!preset) return;
@@ -304,7 +330,12 @@ export function CanvasViewport({ draggingPreset }: CanvasViewportProps) {
         data-testid="canvas-scroll-container"
         className="flex-1 min-h-0 h-full overflow-y-auto overscroll-contain studio-scroll px-5 py-6"
         onDragOver={(e) => {
-          if (e.dataTransfer.types.includes("text/sitecraft-preset") || draggingPreset) {
+          if (
+            e.dataTransfer.types.includes("text/sitecraft-preset") ||
+            e.dataTransfer.types.includes("text/sitecraft-chrome-id") ||
+            draggingPreset ||
+            draggingChromeBlock
+          ) {
             e.preventDefault();
             if (dropIndex === null) setDropIndex(allBlocks.length);
           }

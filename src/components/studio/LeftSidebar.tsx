@@ -1,31 +1,88 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  Puzzle,
   Database,
   Eye,
   EyeOff,
+  FileCode2,
   GripVertical,
   Image as ImageIcon,
   Layers,
   Plus,
+  Puzzle,
+  RefreshCw,
   Trash2,
 } from "lucide-react";
 import { BLOCK_PRESET_LIST } from "@/lib/block-presets";
+import { applyDataFieldsToHtml } from "@/lib/html-sanitizer";
 import { STUDIO_I18N } from "@/lib/i18n-studio";
+import { compileTailwindFromHtml } from "@/lib/tailwind-runtime";
 import { TEMPLATE_META } from "@/lib/templates";
 import { useProjectStore } from "@/store/useProjectStore";
-import type { BlockType } from "@/types/project";
+import type { BlockType, CustomChromeBlock } from "@/types/project";
 
 interface LeftSidebarProps {
+  customBlocks: CustomChromeBlock[];
+  loadingCustomBlocks: boolean;
+  onRefreshCustomBlocks: () => void;
+  onDeleteCustomBlock: (id: string) => void;
+  onOpenPromptDrawer: (block: CustomChromeBlock) => void;
   onPaletteDragStart: (type: BlockType) => void;
   onPaletteDragEnd: () => void;
+  onChromeDragStart: (block: CustomChromeBlock) => void;
+  onChromeDragEnd: () => void;
+}
+
+function ChromeMiniPreview({ block }: { block: CustomChromeBlock }) {
+  const scopeClass = `mini-chr-${block.id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const previewCss = useMemo(
+    () =>
+      compileTailwindFromHtml(block.html, {
+        scopeSelector: `.${scopeClass}`,
+        mode: "export",
+      }),
+    [block.html, scopeClass]
+  );
+  const previewHtml = useMemo(
+    () => applyDataFieldsToHtml(block.html, block.fields?.ru ?? {}),
+    [block.html, block.fields]
+  );
+
+  if (block.previewImage) {
+    return (
+      <div className="relative h-[96px] w-full overflow-hidden border-b border-[#23252A] bg-[#0C0D10]">
+        <img
+          src={block.previewImage}
+          alt={block.name}
+          className="w-full h-full object-cover block"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative h-[96px] w-full overflow-hidden border-b border-[#23252A] bg-[#FAF9F5] pointer-events-none select-none">
+      <style>{previewCss}</style>
+      <div
+        className={`${scopeClass} w-[960px] origin-top-left`}
+        style={{ transform: "scale(0.252)", transformOrigin: "top left" }}
+        dangerouslySetInnerHTML={{ __html: previewHtml }}
+      />
+    </div>
+  );
 }
 
 export function LeftSidebar({
+  customBlocks,
+  loadingCustomBlocks,
+  onRefreshCustomBlocks,
+  onDeleteCustomBlock,
+  onOpenPromptDrawer,
   onPaletteDragStart,
   onPaletteDragEnd,
+  onChromeDragStart,
+  onChromeDragEnd,
 }: LeftSidebarProps) {
   const activeTab = useProjectStore((s) => s.activeTab);
   const project = useProjectStore((s) => s.project);
@@ -34,6 +91,7 @@ export function LeftSidebar({
   const contentLocale = useProjectStore((s) => s.contentLocale);
 
   const addBlock = useProjectStore((s) => s.addBlock);
+  const addChromeBlock = useProjectStore((s) => s.addChromeBlock);
   const selectBlock = useProjectStore((s) => s.selectBlock);
   const toggleHideBlock = useProjectStore((s) => s.toggleHideBlock);
   const deleteBlock = useProjectStore((s) => s.deleteBlock);
@@ -131,6 +189,10 @@ export function LeftSidebar({
           <div className="flex flex-col">
             {activePage?.blocks.map((block, index) => {
               const selected = block.id === selectedBlockId;
+              const layerLabel =
+                block.type === "chrome-custom" && block.chrome?.name
+                  ? block.chrome.name
+                  : t.inspector.blockNames[block.type];
               return (
                 <div
                   key={block.id}
@@ -150,7 +212,7 @@ export function LeftSidebar({
                         block.hidden ? "line-through text-[#656D79]" : ""
                       }`}
                     >
-                      {t.inspector.blockNames[block.type]}
+                      {layerLabel}
                     </span>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
@@ -336,17 +398,115 @@ export function LeftSidebar({
 
       {activeTab === "chrome" ? (
         <div className="flex flex-col">
-          <div className="px-3 py-2 border-b border-[#23252A] font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] flex items-center gap-1.5">
-            <Puzzle className="w-3.5 h-3.5 text-[#98A0AC]" strokeWidth={1.5} />
-            {t.left.chromeTitle}
+          <div className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2">
+            <span className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] flex items-center gap-1.5 truncate">
+              <Puzzle className="w-3.5 h-3.5 text-[#2563EB] shrink-0" strokeWidth={1.5} />
+              {t.left.chromeTitle}
+            </span>
+            <button
+              type="button"
+              onClick={onRefreshCustomBlocks}
+              disabled={loadingCustomBlocks}
+              title="Refresh"
+              className="w-[22px] h-[22px] border border-[#23252A] hover:border-[#2563EB] flex items-center justify-center text-[#98A0AC] hover:text-[#F1F3F5] cursor-pointer shrink-0"
+            >
+              <RefreshCw
+                className={`w-3 h-3 ${loadingCustomBlocks ? "animate-spin" : ""}`}
+                strokeWidth={1.5}
+              />
+            </button>
           </div>
-          <div className="p-3 border-b border-[#23252A] text-[11px] text-[#98A0AC] leading-relaxed">
-            <div className="font-mono-tech text-[10px] text-[#F1F3F5] mb-1.5">
+
+          <div className="px-3 py-1.5 border-b border-[#23252A] bg-[#0F1013] flex items-center justify-between gap-2">
+            <span className="font-mono-tech text-[9px] text-[#98A0AC]">
               POST /api/blocks/import
-            </div>
-            Подключение API-импорта блоков из Chrome-расширения, санитизация HTML,
-            Design Prompt шторка и runtime-компиляция Tailwind выполняются на Шаге 2.
+            </span>
+            <span className="font-mono-tech text-[9px] text-[#656D79]">
+              {customBlocks.length} PCS
+            </span>
           </div>
+
+          {customBlocks.length === 0 ? (
+            <div className="p-3.5 border-b border-[#23252A] text-[11px] text-[#98A0AC] leading-relaxed flex flex-col gap-2">
+              <div>
+                {uiLocale === "ru"
+                  ? "Импортированных блоков пока нет. Отправьте JSON из Chrome-расширения на:"
+                  : "Hali import qilingan bloklar yo'q. Chrome kengaytmasidan JSON yuboring:"}
+              </div>
+              <div className="p-2 bg-[#0C0D10] border border-[#23252A] font-mono-tech text-[10px] text-[#E5E7EB]">
+                POST /api/blocks/import
+              </div>
+              <div className="text-[10px] text-[#656D79]">
+                {uiLocale === "ru"
+                  ? "Поддерживаются CORS OPTIONS, x-cms-token, data-field, designPrompt и autoTranslate: true."
+                  : "CORS OPTIONS, x-cms-token, data-field, designPrompt va autoTranslate: true qo'llab-quvvatlanadi."}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col">
+              {customBlocks.map((block) => (
+                <div
+                  key={block.id}
+                  draggable
+                  data-testid={`chrome-block-card-${block.id}`}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData("text/sitecraft-chrome-id", block.id);
+                    e.dataTransfer.effectAllowed = "copy";
+                    onChromeDragStart(block);
+                  }}
+                  onDragEnd={onChromeDragEnd}
+                  className="border-b border-[#23252A] bg-[#111215] hover:bg-[#14161B] transition-colors flex flex-col cursor-grab active:cursor-grabbing"
+                >
+                  <ChromeMiniPreview block={block} />
+
+                  <div className="p-2.5 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-tech text-[9px] px-1.5 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#E5E7EB] uppercase">
+                        {block.category}
+                      </span>
+                      <span className="font-mono-tech text-[9px] text-[#656D79] truncate">
+                        {block.domain}
+                      </span>
+                    </div>
+
+                    <div className="text-[11px] font-medium text-[#F1F3F5] truncate">
+                      {block.name}
+                    </div>
+
+                    <div className="grid grid-cols-[1fr_auto_auto] border border-[#23252A] mt-0.5">
+                      <button
+                        type="button"
+                        data-testid={`chrome-insert-btn-${block.id}`}
+                        onClick={() => addChromeBlock(block)}
+                        className="h-[24px] px-2 bg-[#2563EB]/15 hover:bg-[#2563EB] text-[#F1F3F5] text-[10px] font-medium flex items-center justify-center gap-1 border-r border-[#23252A] cursor-pointer transition-colors"
+                      >
+                        <Plus className="w-3 h-3" strokeWidth={2} />
+                        {uiLocale === "ru" ? "На холст" : "Qo'shish"}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={`chrome-prompt-btn-${block.id}`}
+                        onClick={() => onOpenPromptDrawer(block)}
+                        title="Design Prompt"
+                        className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#1B1E25] text-[#98A0AC] hover:text-[#F1F3F5] border-r border-[#23252A] flex items-center justify-center cursor-pointer"
+                      >
+                        <FileCode2 className="w-3 h-3" strokeWidth={1.5} />
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={`chrome-delete-btn-${block.id}`}
+                        onClick={() => onDeleteCustomBlock(block.id)}
+                        title={t.canvas.remove}
+                        className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#EF4444]/20 text-[#98A0AC] hover:text-[#EF4444] flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" strokeWidth={1.5} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ) : null}
 

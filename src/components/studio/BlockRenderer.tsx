@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { applyDataFieldsToHtml } from "@/lib/html-sanitizer";
 import type {
   BlockTextContent,
   CmsCategory,
@@ -594,6 +595,29 @@ export function BlockRenderer({
             ) : null}
           </div>
         );
+
+      case "chrome-custom": {
+        if (!block.chrome) return null;
+        const localizedFields =
+          block.chrome.fields?.[locale] ?? block.chrome.fields?.ru ?? {};
+        const mergedFields: Record<string, string> = {
+          ...(block.chrome.fields?.ru ?? {}),
+          ...Object.fromEntries(
+            Object.entries(localizedFields).filter(([, v]) => v && v.trim())
+          ),
+        };
+        const renderedHtml = applyDataFieldsToHtml(
+          block.chrome.html,
+          mergedFields
+        );
+        return (
+          <div
+            className="chrome-block-surface w-full"
+            data-adapt-theme={block.chrome.adaptToTheme ? "true" : "false"}
+            dangerouslySetInnerHTML={{ __html: renderedHtml }}
+          />
+        );
+      }
 
       case "footer":
       default:
