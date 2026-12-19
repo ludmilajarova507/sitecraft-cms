@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlignCenter,
   AlignLeft,
@@ -98,6 +98,8 @@ interface SliderCellProps {
   overridden?: boolean;
   onReset?: () => void;
   onChange: (next: number) => void;
+  onInspectStart?: () => void;
+  onInspectEnd?: () => void;
   testId?: string;
 }
 
@@ -113,10 +115,16 @@ function SliderCell({
   overridden,
   onReset,
   onChange,
+  onInspectStart,
+  onInspectEnd,
   testId,
 }: SliderCellProps) {
   return (
-    <div className="px-3 py-2 border-b border-[#23252A] last:border-b-0 flex flex-col gap-1.5">
+    <div
+      className="px-3 py-2 border-b border-[#23252A] last:border-b-0 flex flex-col gap-1.5"
+      onMouseEnter={onInspectStart}
+      onMouseLeave={onInspectEnd}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           {overridden ? (
@@ -145,7 +153,9 @@ function SliderCell({
             min={min}
             max={max}
             step={step}
+            onFocus={onInspectStart}
             onChange={(e) => {
+              onInspectStart?.();
               const parsed = Number(e.target.value);
               if (!Number.isNaN(parsed)) {
                 onChange(Math.max(min, Math.min(max, parsed)));
@@ -166,7 +176,12 @@ function SliderCell({
         max={max}
         step={step}
         value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onPointerDown={onInspectStart}
+        onPointerUp={onInspectEnd}
+        onChange={(e) => {
+          onInspectStart?.();
+          onChange(Number(e.target.value));
+        }}
       />
 
       {presets && presets.length > 0 ? (
@@ -178,7 +193,11 @@ function SliderCell({
               <button
                 key={p}
                 type="button"
-                onClick={() => onChange(p)}
+                onClick={() => {
+                  onInspectStart?.();
+                  onChange(p);
+                  onInspectEnd?.();
+                }}
                 className={`h-[19px] font-mono-tech text-[9px] border-r last:border-r-0 border-[#23252A] cursor-pointer transition-colors ${
                   active
                     ? "bg-[#2563EB]/20 text-[#F1F3F5]"
@@ -202,6 +221,8 @@ interface ColorCellProps {
   overridden?: boolean;
   onReset?: () => void;
   onChange: (next: string) => void;
+  onInspectStart?: () => void;
+  onInspectEnd?: () => void;
 }
 
 function ColorCell({
@@ -211,9 +232,15 @@ function ColorCell({
   overridden,
   onReset,
   onChange,
+  onInspectStart,
+  onInspectEnd,
 }: ColorCellProps) {
   return (
-    <div className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2">
+    <div
+      className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2"
+      onMouseEnter={onInspectStart}
+      onMouseLeave={onInspectEnd}
+    >
       <div className="flex items-center gap-1.5 min-w-0">
         {overridden ? (
           <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] shrink-0" />
@@ -233,14 +260,21 @@ function ColorCell({
         <input
           type="color"
           value={value && value.startsWith("#") ? value : "#2563eb"}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            onInspectStart?.();
+            onChange(e.target.value);
+          }}
           className="w-[22px] h-[22px] bg-transparent border border-[#2F333A] cursor-pointer"
         />
         <input
           type="text"
           value={value}
           placeholder={placeholder}
-          onChange={(e) => onChange(e.target.value)}
+          onFocus={onInspectStart}
+          onChange={(e) => {
+            onInspectStart?.();
+            onChange(e.target.value);
+          }}
           className="w-[74px] h-[22px] px-1.5 font-mono-tech text-[10px] bg-[#0E1014] border border-[#23252A] text-[#F1F3F5] focus:outline-none focus:border-[#2563EB]"
         />
       </div>
@@ -275,6 +309,33 @@ export function RightInspector({
   const updateChromeBlockField = useProjectStore((s) => s.updateChromeBlockField);
   const toggleChromeAdaptTheme = useProjectStore((s) => s.toggleChromeAdaptTheme);
   const applyBlockTranslation = useProjectStore((s) => s.applyBlockTranslation);
+  const setActiveInspectStyleKey = useProjectStore(
+    (s) => s.setActiveInspectStyleKey
+  );
+
+  const inspectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (inspectTimerRef.current) clearTimeout(inspectTimerRef.current);
+      setActiveInspectStyleKey(null);
+    };
+  }, [setActiveInspectStyleKey]);
+
+  const startInspect = (key: BlockStyleKey) => {
+    if (inspectTimerRef.current) {
+      clearTimeout(inspectTimerRef.current);
+      inspectTimerRef.current = null;
+    }
+    setActiveInspectStyleKey(key);
+  };
+
+  const endInspect = () => {
+    if (inspectTimerRef.current) clearTimeout(inspectTimerRef.current);
+    inspectTimerRef.current = setTimeout(() => {
+      setActiveInspectStyleKey(null);
+    }, 1100);
+  };
 
   const [translatingBlock, setTranslatingBlock] = useState(false);
   const [blockTranslateStatus, setBlockTranslateStatus] = useState<string | null>(
@@ -455,6 +516,8 @@ export function RightInspector({
               presets={[60, 75, 85, 100]}
               overridden={ov("widthPercent")}
               onReset={() => resetKey("widthPercent")}
+              onInspectStart={() => startInspect("widthPercent")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ widthPercent: v })}
               testId="style-width-input"
             />
@@ -468,6 +531,8 @@ export function RightInspector({
               presets={[760, 960, 1200, 1400]}
               overridden={ov("containerMaxWidth")}
               onReset={() => resetKey("containerMaxWidth")}
+              onInspectStart={() => startInspect("containerMaxWidth")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ containerMaxWidth: v })}
             />
             <SliderCell
@@ -481,12 +546,18 @@ export function RightInspector({
               presetLabels={["AUTO", "280", "460", "620"]}
               overridden={ov("minHeight")}
               onReset={() => resetKey("minHeight")}
+              onInspectStart={() => startInspect("minHeight")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ minHeight: v })}
               testId="style-minheight-input"
             />
 
             {/* Align X */}
-            <div className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2">
+            <div
+              className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2"
+              onMouseEnter={() => startInspect("alignX")}
+              onMouseLeave={endInspect}
+            >
               <div className="flex items-center gap-1.5">
                 {ov("alignX") ? (
                   <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
@@ -507,7 +578,11 @@ export function RightInspector({
                       key={a.id}
                       type="button"
                       data-testid={`align-x-${a.id}`}
-                      onClick={() => setStyle({ alignX: a.id })}
+                      onClick={() => {
+                        startInspect("alignX");
+                        setStyle({ alignX: a.id });
+                        endInspect();
+                      }}
                       className={`w-[30px] h-[24px] flex items-center justify-center border-r last:border-r-0 border-[#23252A] cursor-pointer ${
                         eff.alignX === a.id
                           ? "bg-[#2563EB]/25 text-[#F1F3F5]"
@@ -522,14 +597,22 @@ export function RightInspector({
             </div>
 
             {/* Align Y */}
-            <div className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2">
+            <div
+              className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2"
+              onMouseEnter={() => startInspect("alignY")}
+              onMouseLeave={endInspect}
+            >
               <span className="text-[11px] text-[#B6BDC8]">{t.fields.alignY}</span>
               <div className="grid grid-cols-3 border border-[#23252A]">
                 {(["top", "center", "bottom"] as AlignY[]).map((y) => (
                   <button
                     key={y}
                     type="button"
-                    onClick={() => setStyle({ alignY: y })}
+                    onClick={() => {
+                      startInspect("alignY");
+                      setStyle({ alignY: y });
+                      endInspect();
+                    }}
                     className={`px-2 h-[24px] font-mono-tech text-[9px] uppercase border-r last:border-r-0 border-[#23252A] cursor-pointer ${
                       eff.alignY === y
                         ? "bg-[#2563EB]/25 text-[#F1F3F5]"
@@ -543,7 +626,11 @@ export function RightInspector({
             </div>
 
             {/* Media position */}
-            <div className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1.5">
+            <div
+              className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1.5"
+              onMouseEnter={() => startInspect("mediaPosition")}
+              onMouseLeave={endInspect}
+            >
               <span className="text-[11px] text-[#B6BDC8]">{t.fields.mediaPosition}</span>
               <div className="grid grid-cols-3 border border-[#23252A]">
                 {(
@@ -556,7 +643,11 @@ export function RightInspector({
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => setStyle({ mediaPosition: m.id })}
+                    onClick={() => {
+                      startInspect("mediaPosition");
+                      setStyle({ mediaPosition: m.id });
+                      endInspect();
+                    }}
                     className={`h-[24px] text-[10px] border-r last:border-r-0 border-[#23252A] cursor-pointer ${
                       eff.mediaPosition === m.id
                         ? "bg-[#2563EB]/25 text-[#F1F3F5]"
@@ -570,14 +661,22 @@ export function RightInspector({
             </div>
 
             {/* Columns 1–4 & Gap */}
-            <div className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2">
+            <div
+              className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2"
+              onMouseEnter={() => startInspect("columns")}
+              onMouseLeave={endInspect}
+            >
               <span className="text-[11px] text-[#B6BDC8]">{t.fields.columns}</span>
               <div className="grid grid-cols-4 border border-[#23252A]">
                 {[1, 2, 3, 4].map((col) => (
                   <button
                     key={col}
                     type="button"
-                    onClick={() => setStyle({ columns: col })}
+                    onClick={() => {
+                      startInspect("columns");
+                      setStyle({ columns: col });
+                      endInspect();
+                    }}
                     className={`w-[28px] h-[24px] font-mono-tech text-[10px] border-r last:border-r-0 border-[#23252A] cursor-pointer ${
                       eff.columns === col
                         ? "bg-[#2563EB]/25 text-[#F1F3F5]"
@@ -600,6 +699,8 @@ export function RightInspector({
               presets={[0, 12, 20, 32, 48]}
               overridden={ov("gap")}
               onReset={() => resetKey("gap")}
+              onInspectStart={() => startInspect("gap")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ gap: v })}
             />
           </Accordion>
@@ -621,6 +722,8 @@ export function RightInspector({
               presetLabels={["0", "S", "M", "L", "XL"]}
               overridden={ov("paddingTop")}
               onReset={() => resetKey("paddingTop")}
+              onInspectStart={() => startInspect("paddingTop")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ paddingTop: v })}
             />
             <SliderCell
@@ -634,6 +737,8 @@ export function RightInspector({
               presetLabels={["0", "S", "M", "L", "XL"]}
               overridden={ov("paddingBottom")}
               onReset={() => resetKey("paddingBottom")}
+              onInspectStart={() => startInspect("paddingBottom")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ paddingBottom: v })}
             />
             <SliderCell
@@ -647,6 +752,8 @@ export function RightInspector({
               presetLabels={["0", "S", "M", "L", "XL"]}
               overridden={ov("paddingX")}
               onReset={() => resetKey("paddingX")}
+              onInspectStart={() => startInspect("paddingX")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ paddingX: v })}
             />
             <SliderCell
@@ -660,6 +767,8 @@ export function RightInspector({
               presetLabels={["0", "S", "M", "L", "XL"]}
               overridden={ov("marginTop")}
               onReset={() => resetKey("marginTop")}
+              onInspectStart={() => startInspect("marginTop")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ marginTop: v })}
             />
             <SliderCell
@@ -673,6 +782,8 @@ export function RightInspector({
               presetLabels={["0", "S", "M", "L", "XL"]}
               overridden={ov("marginBottom")}
               onReset={() => resetKey("marginBottom")}
+              onInspectStart={() => startInspect("marginBottom")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ marginBottom: v })}
             />
           </Accordion>
@@ -692,6 +803,8 @@ export function RightInspector({
               presets={[0, 4, 12, 24, 36]}
               overridden={ov("blockRadius")}
               onReset={() => resetKey("blockRadius")}
+              onInspectStart={() => startInspect("blockRadius")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ blockRadius: v })}
               testId="style-blockradius-input"
             />
@@ -704,6 +817,8 @@ export function RightInspector({
               presets={[0, 4, 8, 16, 24]}
               overridden={ov("cardRadius")}
               onReset={() => resetKey("cardRadius")}
+              onInspectStart={() => startInspect("cardRadius")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ cardRadius: v })}
             />
             <SliderCell
@@ -716,6 +831,8 @@ export function RightInspector({
               presetLabels={["0", "4", "8", "16", "PILL"]}
               overridden={ov("buttonRadius")}
               onReset={() => resetKey("buttonRadius")}
+              onInspectStart={() => startInspect("buttonRadius")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ buttonRadius: v })}
             />
             <SliderCell
@@ -727,6 +844,8 @@ export function RightInspector({
               presets={[0, 1, 2, 3, 4]}
               overridden={ov("borderWidth")}
               onReset={() => resetKey("borderWidth")}
+              onInspectStart={() => startInspect("borderWidth")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ borderWidth: v })}
             />
             <ColorCell
@@ -734,16 +853,26 @@ export function RightInspector({
               value={eff.borderColor}
               overridden={ov("borderColor")}
               onReset={() => resetKey("borderColor")}
+              onInspectStart={() => startInspect("borderColor")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ borderColor: v })}
             />
-            <div className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1.5">
+            <div
+              className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1.5"
+              onMouseEnter={() => startInspect("shadow")}
+              onMouseLeave={endInspect}
+            >
               <span className="text-[11px] text-[#B6BDC8]">{t.fields.shadow}</span>
               <div className="grid grid-cols-5 border border-[#23252A]">
                 {(["none", "s", "m", "l", "xl"] as ShadowPreset[]).map((sh) => (
                   <button
                     key={sh}
                     type="button"
-                    onClick={() => setStyle({ shadow: sh })}
+                    onClick={() => {
+                      startInspect("shadow");
+                      setStyle({ shadow: sh });
+                      endInspect();
+                    }}
                     className={`h-[22px] font-mono-tech text-[9px] uppercase border-r last:border-r-0 border-[#23252A] cursor-pointer ${
                       eff.shadow === sh
                         ? "bg-[#2563EB]/25 text-[#F1F3F5]"
@@ -764,6 +893,8 @@ export function RightInspector({
               presets={[25, 50, 75, 100]}
               overridden={ov("opacity")}
               onReset={() => resetKey("opacity")}
+              onInspectStart={() => startInspect("opacity")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ opacity: v })}
             />
           </Accordion>
@@ -774,7 +905,11 @@ export function RightInspector({
             modified={isSectionModified(block.styles, block.type, breakpoint, COLOR_KEYS)}
             defaultOpen={false}
           >
-            <div className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1.5">
+            <div
+              className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1.5"
+              onMouseEnter={() => startInspect("sectionTheme")}
+              onMouseLeave={endInspect}
+            >
               <span className="text-[11px] text-[#B6BDC8]">
                 {t.fields.sectionTheme}
               </span>
@@ -784,7 +919,11 @@ export function RightInspector({
                     <button
                       key={th}
                       type="button"
-                      onClick={() => setStyle({ sectionTheme: th })}
+                      onClick={() => {
+                        startInspect("sectionTheme");
+                        setStyle({ sectionTheme: th });
+                        endInspect();
+                      }}
                       className={`h-[22px] font-mono-tech text-[8px] uppercase border-r last:border-r-0 border-[#23252A] cursor-pointer ${
                         eff.sectionTheme === th
                           ? "bg-[#2563EB]/25 text-[#F1F3F5]"
@@ -802,9 +941,15 @@ export function RightInspector({
               value={eff.bgColor}
               overridden={ov("bgColor")}
               onReset={() => resetKey("bgColor")}
+              onInspectStart={() => startInspect("bgColor")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ bgColor: v })}
             />
-            <div className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1.5">
+            <div
+              className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1.5"
+              onMouseEnter={() => startInspect("bgGradient")}
+              onMouseLeave={endInspect}
+            >
               <span className="text-[11px] text-[#B6BDC8]">
                 {t.fields.bgGradient}
               </span>
@@ -813,7 +958,11 @@ export function RightInspector({
                   <button
                     key={g.id}
                     type="button"
-                    onClick={() => setStyle({ bgGradient: g.value })}
+                    onClick={() => {
+                      startInspect("bgGradient");
+                      setStyle({ bgGradient: g.value });
+                      endInspect();
+                    }}
                     className={`h-[22px] text-[9px] border-r last:border-r-0 border-[#23252A] cursor-pointer ${
                       eff.bgGradient === g.value
                         ? "bg-[#2563EB]/25 text-[#F1F3F5]"
@@ -844,6 +993,8 @@ export function RightInspector({
               presets={[0, 25, 45, 65, 85]}
               overridden={ov("bgOverlay")}
               onReset={() => resetKey("bgOverlay")}
+              onInspectStart={() => startInspect("bgOverlay")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ bgOverlay: v })}
             />
             <ColorCell
@@ -851,6 +1002,8 @@ export function RightInspector({
               value={eff.textColor}
               overridden={ov("textColor")}
               onReset={() => resetKey("textColor")}
+              onInspectStart={() => startInspect("textColor")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ textColor: v })}
             />
             <ColorCell
@@ -858,6 +1011,8 @@ export function RightInspector({
               value={eff.accentColor}
               overridden={ov("accentColor")}
               onReset={() => resetKey("accentColor")}
+              onInspectStart={() => startInspect("accentColor")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ accentColor: v })}
             />
           </Accordion>
@@ -868,7 +1023,11 @@ export function RightInspector({
             modified={isSectionModified(block.styles, block.type, breakpoint, TYPO_KEYS)}
             defaultOpen={false}
           >
-            <div className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1.5">
+            <div
+              className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1.5"
+              onMouseEnter={() => startInspect("headingFont")}
+              onMouseLeave={endInspect}
+            >
               <span className="text-[11px] text-[#B6BDC8]">
                 {t.fields.headingFont}
               </span>
@@ -878,7 +1037,11 @@ export function RightInspector({
                     <button
                       key={f}
                       type="button"
-                      onClick={() => setStyle({ headingFont: f })}
+                      onClick={() => {
+                        startInspect("headingFont");
+                        setStyle({ headingFont: f });
+                        endInspect();
+                      }}
                       className={`h-[22px] font-mono-tech text-[9px] uppercase border-r last:border-r-0 border-[#23252A] cursor-pointer ${
                         eff.headingFont === f
                           ? "bg-[#2563EB]/25 text-[#F1F3F5]"
@@ -900,6 +1063,8 @@ export function RightInspector({
               presets={[24, 32, 44, 56, 68]}
               overridden={ov("headingSize")}
               onReset={() => resetKey("headingSize")}
+              onInspectStart={() => startInspect("headingSize")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ headingSize: v })}
             />
             <SliderCell
@@ -911,6 +1076,8 @@ export function RightInspector({
               presets={[13, 15, 17, 19, 21]}
               overridden={ov("bodySize")}
               onReset={() => resetKey("bodySize")}
+              onInspectStart={() => startInspect("bodySize")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ bodySize: v })}
             />
             <SliderCell
@@ -923,6 +1090,8 @@ export function RightInspector({
               presets={[400, 500, 600, 700, 800]}
               overridden={ov("fontWeight")}
               onReset={() => resetKey("fontWeight")}
+              onInspectStart={() => startInspect("fontWeight")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ fontWeight: v })}
             />
             <SliderCell
@@ -935,6 +1104,8 @@ export function RightInspector({
               presets={[1.2, 1.4, 1.5, 1.65, 1.8]}
               overridden={ov("lineHeight")}
               onReset={() => resetKey("lineHeight")}
+              onInspectStart={() => startInspect("lineHeight")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ lineHeight: v })}
             />
             <SliderCell
@@ -947,6 +1118,8 @@ export function RightInspector({
               presets={[-0.04, -0.02, 0, 0.04, 0.08]}
               overridden={ov("letterSpacing")}
               onReset={() => resetKey("letterSpacing")}
+              onInspectStart={() => startInspect("letterSpacing")}
+              onInspectEnd={endInspect}
               onChange={(v) => setStyle({ letterSpacing: v })}
             />
           </Accordion>

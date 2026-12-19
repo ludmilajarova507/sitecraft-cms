@@ -59,8 +59,12 @@ interface StudioState {
   inspectorTab: "design" | "content";
   showHiddenBlocks: boolean;
   hasHydrated: boolean;
+  activeInspectStyleKey: BlockStyleKey | null;
+  pinBoxModelOverlay: boolean;
 
   setHasHydrated: (v: boolean) => void;
+  setActiveInspectStyleKey: (key: BlockStyleKey | null) => void;
+  setPinBoxModelOverlay: (pinned: boolean) => void;
   setActiveTab: (tab: StudioTab) => void;
   setInspectorTab: (tab: "design" | "content") => void;
   setBreakpoint: (bp: Breakpoint) => void;
@@ -185,8 +189,12 @@ export const useProjectStore = create<StudioState>()(
         inspectorTab: "design",
         showHiddenBlocks: true,
         hasHydrated: false,
+        activeInspectStyleKey: null,
+        pinBoxModelOverlay: false,
 
         setHasHydrated: (v) => set({ hasHydrated: v }),
+        setActiveInspectStyleKey: (key) => set({ activeInspectStyleKey: key }),
+        setPinBoxModelOverlay: (pinned) => set({ pinBoxModelOverlay: pinned }),
         setActiveTab: (tab) => set({ activeTab: tab }),
         setInspectorTab: (tab) => set({ inspectorTab: tab }),
         setBreakpoint: (bp) => set({ breakpoint: bp }),

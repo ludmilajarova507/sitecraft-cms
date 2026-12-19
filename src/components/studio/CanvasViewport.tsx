@@ -23,6 +23,7 @@ import {
   EyeOff,
   GripVertical,
   Plus,
+  Ruler,
   Trash2,
 } from "lucide-react";
 import { STUDIO_I18N } from "@/lib/i18n-studio";
@@ -30,6 +31,7 @@ import { generateProjectCss } from "@/lib/style-generator";
 import { useProjectStore } from "@/store/useProjectStore";
 import type { BlockType, CustomChromeBlock, SiteBlock } from "@/types/project";
 import { BlockRenderer } from "./BlockRenderer";
+import { BlockSpacingOverlay } from "./BlockSpacingOverlay";
 
 interface SortableBlockProps {
   block: SiteBlock;
@@ -59,6 +61,9 @@ function SortableBlockWrapper({
   const project = useProjectStore((s) => s.project);
   const contentLocale = useProjectStore((s) => s.contentLocale);
   const uiLocale = useProjectStore((s) => s.uiLocale);
+  const breakpoint = useProjectStore((s) => s.breakpoint);
+  const activeInspectStyleKey = useProjectStore((s) => s.activeInspectStyleKey);
+  const pinBoxModelOverlay = useProjectStore((s) => s.pinBoxModelOverlay);
   const updateBlockContent = useProjectStore((s) => s.updateBlockContent);
   const updateBlockCardItem = useProjectStore((s) => s.updateBlockCardItem);
 
@@ -173,6 +178,15 @@ function SortableBlockWrapper({
           updateBlockCardItem(block.id, itemId, contentLocale, field, value)
         }
       />
+
+      {selected ? (
+        <BlockSpacingOverlay
+          block={block}
+          breakpoint={breakpoint}
+          activeKey={activeInspectStyleKey}
+          pinned={pinBoxModelOverlay}
+        />
+      ) : null}
     </div>
   );
 }
@@ -193,6 +207,8 @@ export function CanvasViewport({
   const breakpoint = useProjectStore((s) => s.breakpoint);
   const uiLocale = useProjectStore((s) => s.uiLocale);
   const showHiddenBlocks = useProjectStore((s) => s.showHiddenBlocks);
+  const pinBoxModelOverlay = useProjectStore((s) => s.pinBoxModelOverlay);
+  const setPinBoxModelOverlay = useProjectStore((s) => s.setPinBoxModelOverlay);
 
   const selectBlock = useProjectStore((s) => s.selectBlock);
   const addBlock = useProjectStore((s) => s.addBlock);
@@ -308,21 +324,45 @@ export function CanvasViewport({
           <span className="hidden md:inline text-[#656D79]">{t.inlineHint}</span>
         </div>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowHiddenBlocks(!showHiddenBlocks);
-          }}
-          className="font-mono-tech text-[10px] text-[#98A0AC] hover:text-[#F1F3F5] flex items-center gap-1.5 cursor-pointer"
-        >
-          {showHiddenBlocks ? (
-            <Eye className="w-3 h-3" strokeWidth={1.5} />
-          ) : (
-            <EyeOff className="w-3 h-3" strokeWidth={1.5} />
-          )}
-          <span>{showHiddenBlocks ? t.hideHidden : t.showHidden}</span>
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            data-testid="toggle-boxmodel-overlay"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPinBoxModelOverlay(!pinBoxModelOverlay);
+            }}
+            className={`h-[20px] px-2 border font-mono-tech text-[9px] uppercase flex items-center gap-1 cursor-pointer transition-colors ${
+              pinBoxModelOverlay
+                ? "border-[#2563EB] bg-[#2563EB]/20 text-[#F1F3F5]"
+                : "border-[#23252A] text-[#98A0AC] hover:text-[#F1F3F5]"
+            }`}
+            title={
+              uiLocale === "ru"
+                ? "Постоянно показывать сетку отступов (Box-Model)"
+                : "Oraliqlar to'rini doimiy ko'rsatish (Box-Model)"
+            }
+          >
+            <Ruler className="w-3 h-3" strokeWidth={1.5} />
+            <span>Box-Model</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowHiddenBlocks(!showHiddenBlocks);
+            }}
+            className="font-mono-tech text-[10px] text-[#98A0AC] hover:text-[#F1F3F5] flex items-center gap-1.5 cursor-pointer"
+          >
+            {showHiddenBlocks ? (
+              <Eye className="w-3 h-3" strokeWidth={1.5} />
+            ) : (
+              <EyeOff className="w-3 h-3" strokeWidth={1.5} />
+            )}
+            <span>{showHiddenBlocks ? t.hideHidden : t.showHidden}</span>
+          </button>
+        </div>
       </div>
 
       {/* Scrollable canvas stage (independent mouse wheel scrolling) */}

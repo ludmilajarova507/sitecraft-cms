@@ -99,6 +99,7 @@ input[type="range"].studio-slider::-moz-range-thumb {
 /* Canvas block chrome */
 .sc-block-wrapper {
   position: relative;
+  display: flow-root;
   outline: 1px solid transparent;
   outline-offset: -1px;
   transition: outline-color 0.12s ease;
@@ -109,4 +110,36 @@ input[type="range"].studio-slider::-moz-range-thumb {
 .sc-block-wrapper[data-selected="true"] {
   outline: 2px solid #2563eb;
   outline-offset: -2px;
+}
+
+/* DevTools-style Box-Model diagonal hatch overlays */
+.sc-hatch-margin {
+  background-color: rgba(245, 158, 11, 0.2);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(245, 158, 11, 0.28) 0px,
+    rgba(245, 158, 11, 0.28) 2px,
+    transparent 2px,
+    transparent 7px
+  );
+}
+.sc-hatch-padding {
+  background-color: rgba(34, 197, 94, 0.16);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(34, 197, 94, 0.26) 0px,
+    rgba(34, 197, 94, 0.26) 2px,
+    transparent 2px,
+    transparent 7px
+  );
+}
+.sc-hatch-gap {
+  background-color: rgba(59, 130, 246, 0.18);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(59, 130, 246, 0.34) 0px,
+    rgba(59, 130, 246, 0.34) 2px,
+    transparent 2px,
+    transparent 6px
+  );
 }
