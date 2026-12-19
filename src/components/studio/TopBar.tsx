@@ -1,15 +1,22 @@
 "use client";
 
+import { useState } from "react";
 import {
   AlertCircle,
   Archive,
   Check,
+  Languages,
+  Loader2,
   Monitor,
   Redo2,
   Smartphone,
   Tablet,
   Undo2,
 } from "lucide-react";
+import {
+  collectPageFields,
+  requestAiTranslation,
+} from "@/lib/ai-translate-client";
 import { STUDIO_I18N } from "@/lib/i18n-studio";
 import { computeLocalizationStats } from "@/lib/localization-audit";
 import { TEMPLATE_META } from "@/lib/templates";
@@ -29,11 +36,40 @@ export function TopBar() {
   const setBreakpoint = useProjectStore((s) => s.setBreakpoint);
   const setContentLocale = useProjectStore((s) => s.setContentLocale);
   const setUiLocale = useProjectStore((s) => s.setUiLocale);
+  const applyPageTranslation = useProjectStore((s) => s.applyPageTranslation);
   const undo = useProjectStore((s) => s.undo);
   const redo = useProjectStore((s) => s.redo);
 
+  const [translatingPage, setTranslatingPage] = useState(false);
+  const [translateBadge, setTranslateBadge] = useState<string | null>(null);
+
   const t = STUDIO_I18N[uiLocale].topbar;
   const audit = computeLocalizationStats(project);
+
+  const handleTranslatePage = async () => {
+    const activePage = project.pages.find((p) => p.id === project.activePageId);
+    if (!activePage) return;
+    const from = contentLocale;
+    const to = contentLocale === "ru" ? "uz" : "ru";
+    const fields = collectPageFields(activePage, from);
+    if (Object.keys(fields).length === 0) return;
+
+    setTranslatingPage(true);
+    setTranslateBadge(null);
+    try {
+      const res = await requestAiTranslation(fields, from, to);
+      applyPageTranslation(activePage.id, to, res.translated);
+      setTranslateBadge(
+        `${to.toUpperCase()} (${res.provider === "fallback" ? "LOCAL" : res.provider.toUpperCase()})`
+      );
+      setTimeout(() => setTranslateBadge(null), 3200);
+    } catch {
+      setTranslateBadge("ERR");
+      setTimeout(() => setTranslateBadge(null), 2600);
+    } finally {
+      setTranslatingPage(false);
+    }
+  };
 
   const breakpoints: Array<{ id: Breakpoint; label: string; icon: typeof Monitor }> = [
     { id: "desktop", label: "1280", icon: Monitor },
@@ -182,6 +218,31 @@ export function TopBar() {
             );
           })}
         </div>
+
+        {/* AI Translate whole active page */}
+        <button
+          type="button"
+          data-testid="ai-translate-page-btn"
+          disabled={translatingPage}
+          onClick={() => void handleTranslatePage()}
+          title={
+            uiLocale === "ru"
+              ? `Перевести всю страницу через ИИ (${contentLocale.toUpperCase()} -> ${(contentLocale === "ru" ? "uz" : "ru").toUpperCase()})`
+              : `Butun sahifani AI orqali tarjima qilish (${contentLocale.toUpperCase()} -> ${(contentLocale === "ru" ? "uz" : "ru").toUpperCase()})`
+          }
+          className="h-full px-2.5 border-r border-[#23252A] flex items-center gap-1.5 font-mono-tech text-[10px] text-[#93C5FD] hover:text-[#F1F3F5] hover:bg-[#2563EB]/20 disabled:opacity-50 cursor-pointer transition-colors"
+        >
+          {translatingPage ? (
+            <Loader2 className="w-3 h-3 animate-spin" strokeWidth={1.75} />
+          ) : (
+            <Languages className="w-3 h-3" strokeWidth={1.75} />
+          )}
+          <span className="hidden xl:inline">
+            {translateBadge
+              ? translateBadge
+              : `${contentLocale.toUpperCase()}->${(contentLocale === "ru" ? "uz" : "ru").toUpperCase()}`}
+          </span>
+        </button>
 
         {/* Studio UI language toggle */}
         <button

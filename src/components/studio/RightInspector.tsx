@@ -7,11 +7,17 @@ import {
   AlignRight,
   ChevronDown,
   FileCode2,
+  Languages,
+  Loader2,
   Plus,
   RotateCcw,
   Trash2,
   X,
 } from "lucide-react";
+import {
+  collectBlockFields,
+  requestAiTranslation,
+} from "@/lib/ai-translate-client";
 import {
   BORDER_KEYS,
   COLOR_KEYS,
@@ -268,6 +274,12 @@ export function RightInspector({
   const updateBlockCmsConfig = useProjectStore((s) => s.updateBlockCmsConfig);
   const updateChromeBlockField = useProjectStore((s) => s.updateChromeBlockField);
   const toggleChromeAdaptTheme = useProjectStore((s) => s.toggleChromeAdaptTheme);
+  const applyBlockTranslation = useProjectStore((s) => s.applyBlockTranslation);
+
+  const [translatingBlock, setTranslatingBlock] = useState(false);
+  const [blockTranslateStatus, setBlockTranslateStatus] = useState<string | null>(
+    null
+  );
 
   const t = STUDIO_I18N[uiLocale].inspector;
   const activePage = project.pages.find((p) => p.id === project.activePageId);
@@ -300,6 +312,26 @@ export function RightInspector({
         : "MOBILE <= 768px";
 
   const content = block.content[contentLocale] ?? block.content.ru;
+  const targetLocale = contentLocale === "ru" ? "uz" : "ru";
+
+  const handleTranslateBlock = async () => {
+    const fields = collectBlockFields(block, contentLocale);
+    if (Object.keys(fields).length === 0) return;
+    setTranslatingBlock(true);
+    setBlockTranslateStatus(null);
+    try {
+      const res = await requestAiTranslation(fields, contentLocale, targetLocale);
+      applyBlockTranslation(block.id, targetLocale, res.translated);
+      const tag = res.provider === "fallback" ? "LOCAL" : res.provider.toUpperCase();
+      setBlockTranslateStatus(`${targetLocale.toUpperCase()} (${tag})`);
+      setTimeout(() => setBlockTranslateStatus(null), 3200);
+    } catch {
+      setBlockTranslateStatus("ERROR");
+      setTimeout(() => setBlockTranslateStatus(null), 2600);
+    } finally {
+      setTranslatingBlock(false);
+    }
+  };
 
   return (
     <aside
@@ -351,7 +383,7 @@ export function RightInspector({
           title={t.resetAll}
         >
           <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
-          <span>Reset</span>
+          <span>{uiLocale === "ru" ? "Сброс" : "Tiklash"}</span>
         </button>
       </div>
 
@@ -922,8 +954,30 @@ export function RightInspector({
       ) : (
         /* Content Tab */
         <div className="flex flex-col">
-          <div className="px-3 py-2 border-b border-[#23252A] bg-[#14161B] font-mono-tech text-[10px] text-[#98A0AC] uppercase">
-            LOCALE: <span className="text-[#F1F3F5]">{contentLocale.toUpperCase()}</span>
+          <div className="px-3 py-2 border-b border-[#23252A] bg-[#14161B] flex items-center justify-between gap-2">
+            <span className="font-mono-tech text-[10px] text-[#98A0AC] uppercase">
+              LOCALE: <span className="text-[#F1F3F5]">{contentLocale.toUpperCase()}</span>
+            </span>
+            <button
+              type="button"
+              data-testid="ai-translate-block-btn"
+              disabled={translatingBlock}
+              onClick={() => void handleTranslateBlock()}
+              className="h-[22px] px-2 border border-[#2563EB]/60 bg-[#2563EB]/15 hover:bg-[#2563EB] text-[#F1F3F5] font-mono-tech text-[9px] uppercase flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors"
+            >
+              {translatingBlock ? (
+                <Loader2 className="w-2.5 h-2.5 animate-spin" strokeWidth={2} />
+              ) : (
+                <Languages className="w-2.5 h-2.5" strokeWidth={1.75} />
+              )}
+              <span>
+                {blockTranslateStatus
+                  ? blockTranslateStatus
+                  : uiLocale === "ru"
+                    ? `ИИ ${contentLocale.toUpperCase()}->${targetLocale.toUpperCase()}`
+                    : `AI ${contentLocale.toUpperCase()}->${targetLocale.toUpperCase()}`}
+              </span>
+            </button>
           </div>
 
           {block.type === "chrome-custom" && block.chrome ? (
@@ -988,29 +1042,51 @@ export function RightInspector({
           ) : (
             <>
               {(
-            [
-              { key: "brand", label: "Brand" },
-              { key: "badge", label: "Badge" },
-              { key: "title", label: "Title" },
-              { key: "subtitle", label: "Subtitle", multiline: true },
-              { key: "primaryCta", label: "Primary CTA" },
-              { key: "secondaryCta", label: "Secondary CTA" },
-              { key: "note", label: "Contacts / Note" },
-              { key: "copyright", label: "Copyright" },
-            ] as const
-          ).map((field) => {
-            const val = content[field.key];
-            if (val === undefined && field.key !== "title" && field.key !== "subtitle") {
-              return null;
-            }
-            return (
-              <div
-                key={field.key}
-                className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1"
-              >
-                <label className="font-mono-tech text-[9px] uppercase text-[#98A0AC]">
-                  {field.label}
-                </label>
+                [
+                  { key: "brand", label: uiLocale === "ru" ? "Бренд" : "Brend" },
+                  { key: "badge", label: uiLocale === "ru" ? "Бейдж" : "Nishon" },
+                  { key: "title", label: uiLocale === "ru" ? "Заголовок" : "Sarlavha" },
+                  {
+                    key: "subtitle",
+                    label: uiLocale === "ru" ? "Подзаголовок" : "Taglavha",
+                    multiline: true,
+                  },
+                  {
+                    key: "primaryCta",
+                    label: uiLocale === "ru" ? "Кнопка 1" : "Tugma 1",
+                  },
+                  {
+                    key: "secondaryCta",
+                    label: uiLocale === "ru" ? "Кнопка 2" : "Tugma 2",
+                  },
+                  {
+                    key: "note",
+                    label: uiLocale === "ru" ? "Контакты / Заметка" : "Aloqa / Eslatma",
+                  },
+                  {
+                    key: "copyright",
+                    label: uiLocale === "ru" ? "Копирайт" : "Mualliflik huquqi",
+                  },
+                ] as const
+              ).map((field) => {
+                const val = content[field.key];
+                if (val === undefined && field.key !== "title" && field.key !== "subtitle") {
+                  return null;
+                }
+                const missing = !(val && val.trim());
+                return (
+                  <div
+                    key={field.key}
+                    className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1"
+                  >
+                    <label className="font-mono-tech text-[9px] uppercase text-[#98A0AC] flex items-center gap-1.5">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          missing ? "bg-[#F59E0B]" : "bg-[#22C55E]"
+                        }`}
+                      />
+                      <span>{field.label}</span>
+                    </label>
                 {"multiline" in field && field.multiline ? (
                   <textarea
                     rows={3}

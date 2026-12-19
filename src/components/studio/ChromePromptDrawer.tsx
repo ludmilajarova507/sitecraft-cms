@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import { Check, Copy, ExternalLink, FileCode2, Plus, X } from "lucide-react";
-import type { CustomChromeBlock } from "@/types/project";
+import type { CustomChromeBlock, Locale } from "@/types/project";
 
 interface ChromePromptDrawerProps {
   block: CustomChromeBlock | null;
+  uiLocale?: Locale;
   onClose: () => void;
   onInsert?: (block: CustomChromeBlock) => void;
 }
 
 export function ChromePromptDrawer({
   block,
+  uiLocale = "ru",
   onClose,
   onInsert,
 }: ChromePromptDrawerProps) {
@@ -70,7 +72,7 @@ export function ChromePromptDrawer({
           <div className="grid grid-cols-2 border-b border-[#23252A]">
             <div className="p-3 border-r border-[#23252A]">
               <div className="font-mono-tech text-[9px] uppercase text-[#656D79] mb-1">
-                Category
+                {uiLocale === "ru" ? "Категория" : "Toifa"}
               </div>
               <span className="font-mono-tech text-[11px] px-1.5 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#E5E7EB] uppercase">
                 {block.category}
@@ -78,7 +80,7 @@ export function ChromePromptDrawer({
             </div>
             <div className="p-3">
               <div className="font-mono-tech text-[9px] uppercase text-[#656D79] mb-1">
-                Source Domain
+                {uiLocale === "ru" ? "Домен источника" : "Manba domeni"}
               </div>
               <div className="flex items-center gap-1.5 font-mono-tech text-[11px] text-[#E5E7EB] truncate">
                 <span className="truncate">{block.domain}</span>
@@ -140,12 +142,12 @@ export function ChromePromptDrawer({
                 {copied ? (
                   <>
                     <Check className="w-3 h-3 text-[#22C55E]" strokeWidth={2} />
-                    Copied
+                    {uiLocale === "ru" ? "Скопировано" : "Nusxalandi"}
                   </>
                 ) : (
                   <>
                     <Copy className="w-3 h-3" strokeWidth={1.5} />
-                    Copy
+                    {uiLocale === "ru" ? "Копировать" : "Nusxalash"}
                   </>
                 )}
               </button>
@@ -177,7 +179,7 @@ export function ChromePromptDrawer({
               onClick={onClose}
               className="h-[30px] px-3 border border-[#23252A] text-[11px] text-[#98A0AC] hover:text-[#F1F3F5] cursor-pointer"
             >
-              Закрыть
+              {uiLocale === "ru" ? "Закрыть" : "Yopish"}
             </button>
             <button
               type="button"
@@ -188,7 +190,7 @@ export function ChromePromptDrawer({
               className="h-[30px] px-3.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-medium flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={2} />
-              Добавить на холст
+              {uiLocale === "ru" ? "Добавить на холст" : "Xolstga qo'shish"}
             </button>
           </div>
         ) : null}

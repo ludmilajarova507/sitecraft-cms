@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Check, Save, Trash2, X } from "lucide-react";
+import { AlertCircle, Check, Languages, Loader2, Save, Trash2, X } from "lucide-react";
+import { requestAiTranslation } from "@/lib/ai-translate-client";
 import { slugifyText } from "@/lib/slugify";
 import { useProjectStore } from "@/store/useProjectStore";
 import type { CmsItem, Locale } from "@/types/project";
@@ -66,6 +67,45 @@ export function CmsItemDrawer({
     },
   });
   const [error, setError] = useState<string | null>(null);
+  const [translating, setTranslating] = useState(false);
+  const [translateNote, setTranslateNote] = useState<string | null>(null);
+
+  const otherLocale: Locale = editLocale === "ru" ? "uz" : "ru";
+
+  const handleAiTranslateItem = async () => {
+    const src = content[editLocale];
+    const fields: Record<string, string> = {};
+    if (src.title.trim()) fields.title = src.title;
+    if (src.excerpt.trim()) fields.excerpt = src.excerpt;
+    if (src.body.trim()) fields.body = src.body;
+    if (src.badge?.trim()) fields.badge = src.badge;
+    if (src.author?.trim()) fields.author = src.author;
+    if (Object.keys(fields).length === 0) return;
+
+    setTranslating(true);
+    setTranslateNote(null);
+    try {
+      const res = await requestAiTranslation(fields, editLocale, otherLocale);
+      setContent((prev) => ({
+        ...prev,
+        [otherLocale]: {
+          ...prev[otherLocale],
+          ...res.translated,
+        },
+      }));
+      const tag = res.provider === "fallback" ? "LOCAL" : res.provider.toUpperCase();
+      setTranslateNote(`${otherLocale.toUpperCase()} (${tag})`);
+      setEditLocale(otherLocale);
+    } catch {
+      setError(
+        uiLocale === "ru"
+          ? "Ошибка ИИ-перевода. Проверьте ключи в .env."
+          : "AI tarjima xatosi. .env kalitlarini tekshiring."
+      );
+    } finally {
+      setTranslating(false);
+    }
+  };
 
   const updateLocalized = (
     field: "title" | "excerpt" | "body" | "badge" | "author",
@@ -307,32 +347,61 @@ export function CmsItemDrawer({
             />
           </div>
 
-          {/* Locale tabs RU | UZ */}
-          <div className="grid grid-cols-2 border-b border-[#23252A] bg-[#0C0D10]">
-            {(["ru", "uz"] as const).map((loc) => {
-              const complete = isLocaleComplete(loc);
-              const active = editLocale === loc;
-              return (
-                <button
-                  key={loc}
-                  type="button"
-                  data-testid={`cms-item-lang-${loc}`}
-                  onClick={() => setEditLocale(loc)}
-                  className={`h-[34px] font-mono-tech text-[10px] uppercase tracking-[0.08em] flex items-center justify-center gap-1.5 border-r last:border-r-0 border-[#23252A] cursor-pointer ${
-                    active
-                      ? "bg-[#2563EB]/15 text-[#F1F3F5] shadow-[inset_0_-2px_0_#2563EB]"
-                      : "text-[#98A0AC] hover:bg-[#16181D]"
-                  }`}
-                >
-                  <span>{loc === "ru" ? "RU // Русский" : "UZ // O'zbekcha"}</span>
-                  {complete ? (
-                    <Check className="w-3 h-3 text-[#22C55E]" strokeWidth={2} />
-                  ) : (
-                    <AlertCircle className="w-3 h-3 text-[#F59E0B]" strokeWidth={2} />
-                  )}
-                </button>
-              );
-            })}
+          {/* Locale tabs RU | UZ + AI Translate */}
+          <div className="border-b border-[#23252A] bg-[#0C0D10] flex flex-col">
+            <div className="grid grid-cols-2 border-b border-[#23252A]">
+              {(["ru", "uz"] as const).map((loc) => {
+                const complete = isLocaleComplete(loc);
+                const active = editLocale === loc;
+                return (
+                  <button
+                    key={loc}
+                    type="button"
+                    data-testid={`cms-item-lang-${loc}`}
+                    onClick={() => setEditLocale(loc)}
+                    className={`h-[34px] font-mono-tech text-[10px] uppercase tracking-[0.08em] flex items-center justify-center gap-1.5 border-r last:border-r-0 border-[#23252A] cursor-pointer ${
+                      active
+                        ? "bg-[#2563EB]/15 text-[#F1F3F5] shadow-[inset_0_-2px_0_#2563EB]"
+                        : "text-[#98A0AC] hover:bg-[#16181D]"
+                    }`}
+                  >
+                    <span>{loc === "ru" ? "RU // Русский" : "UZ // O'zbekcha"}</span>
+                    {complete ? (
+                      <Check className="w-3 h-3 text-[#22C55E]" strokeWidth={2} />
+                    ) : (
+                      <AlertCircle className="w-3 h-3 text-[#F59E0B]" strokeWidth={2} />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="px-3 py-1.5 flex items-center justify-between gap-2 bg-[#101218]">
+              <span className="font-mono-tech text-[9px] text-[#98A0AC]">
+                {translateNote
+                  ? `OK: ${translateNote}`
+                  : uiLocale === "ru"
+                    ? "Автоперевод текущей карточки"
+                    : "Joriy kartochkani avto-tarjima"}
+              </span>
+              <button
+                type="button"
+                data-testid="cms-ai-translate-btn"
+                disabled={translating}
+                onClick={() => void handleAiTranslateItem()}
+                className="h-[24px] px-2.5 border border-[#2563EB]/60 bg-[#2563EB]/15 hover:bg-[#2563EB] text-[#F1F3F5] font-mono-tech text-[9px] uppercase flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {translating ? (
+                  <Loader2 className="w-3 h-3 animate-spin" strokeWidth={2} />
+                ) : (
+                  <Languages className="w-3 h-3" strokeWidth={1.75} />
+                )}
+                <span>
+                  {uiLocale === "ru"
+                    ? `Перевести (${editLocale.toUpperCase()} -> ${otherLocale.toUpperCase()})`
+                    : `Tarjima (${editLocale.toUpperCase()} -> ${otherLocale.toUpperCase()})`}
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* Localized content fields */}

@@ -10,13 +10,16 @@ import {
   FileCode2,
   GripVertical,
   Image as ImageIcon,
+  Languages,
   Layers,
+  Loader2,
   Pencil,
   Plus,
   Puzzle,
   RefreshCw,
   Trash2,
 } from "lucide-react";
+import { requestAiTranslation } from "@/lib/ai-translate-client";
 import { BLOCK_PRESET_LIST } from "@/lib/block-presets";
 import { applyDataFieldsToHtml } from "@/lib/html-sanitizer";
 import { STUDIO_I18N } from "@/lib/i18n-studio";
@@ -116,6 +119,11 @@ export function LeftSidebar({
   const addCmsCategory = useProjectStore((s) => s.addCmsCategory);
   const updateCmsCategory = useProjectStore((s) => s.updateCmsCategory);
   const deleteCmsCategory = useProjectStore((s) => s.deleteCmsCategory);
+  const applyCategoriesTranslation = useProjectStore(
+    (s) => s.applyCategoriesTranslation
+  );
+
+  const [translatingCats, setTranslatingCats] = useState(false);
 
   const [newPageTitle, setNewPageTitle] = useState("");
   const [newPageSlug, setNewPageSlug] = useState("");
@@ -580,13 +588,46 @@ export function LeftSidebar({
           </div>
 
           {/* Categories header */}
-          <div className="px-3 py-2 border-b border-[#23252A] bg-[#0F1013] flex items-center justify-between">
+          <div className="px-3 py-2 border-b border-[#23252A] bg-[#0F1013] flex items-center justify-between gap-2">
             <span className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#E5E7EB]">
-              {uiLocale === "ru" ? "Категории" : "Toifalar"}
+              {uiLocale === "ru" ? "Категории" : "Toifalar"} ({project.categories.length})
             </span>
-            <span className="font-mono-tech text-[10px] text-[#656D79]">
-              {project.categories.length}
-            </span>
+            {project.categories.length > 0 ? (
+              <button
+                type="button"
+                data-testid="cms-cat-ai-translate-btn"
+                disabled={translatingCats}
+                onClick={async () => {
+                  const from = contentLocale;
+                  const to = contentLocale === "ru" ? "uz" : "ru";
+                  const fields: Record<string, string> = {};
+                  for (const cat of project.categories) {
+                    if (cat.name[from]?.trim()) {
+                      fields[`cat.${cat.id}`] = cat.name[from];
+                    }
+                  }
+                  if (Object.keys(fields).length === 0) return;
+                  setTranslatingCats(true);
+                  try {
+                    const res = await requestAiTranslation(fields, from, to);
+                    applyCategoriesTranslation(to, res.translated);
+                  } finally {
+                    setTranslatingCats(false);
+                  }
+                }}
+                className="h-[20px] px-1.5 border border-[#2563EB]/50 bg-[#2563EB]/15 hover:bg-[#2563EB] text-[#F1F3F5] font-mono-tech text-[8px] uppercase flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              >
+                {translatingCats ? (
+                  <Loader2 className="w-2.5 h-2.5 animate-spin" strokeWidth={2} />
+                ) : (
+                  <Languages className="w-2.5 h-2.5" strokeWidth={1.75} />
+                )}
+                <span>
+                  {contentLocale.toUpperCase()} -&gt;{" "}
+                  {(contentLocale === "ru" ? "uz" : "ru").toUpperCase()}
+                </span>
+              </button>
+            ) : null}
           </div>
 
           {/* All items row */}

@@ -17,6 +17,7 @@ export function StudioWorkspace() {
   const undo = useProjectStore((s) => s.undo);
   const redo = useProjectStore((s) => s.redo);
   const activeTab = useProjectStore((s) => s.activeTab);
+  const uiLocale = useProjectStore((s) => s.uiLocale);
   const addChromeBlock = useProjectStore((s) => s.addChromeBlock);
 
   const [draggingPreset, setDraggingPreset] = useState<BlockType | null>(null);
@@ -154,6 +155,7 @@ export function StudioWorkspace() {
 
       <ChromePromptDrawer
         block={promptBlock}
+        uiLocale={uiLocale}
         onClose={() => setPromptBlock(null)}
         onInsert={(blk) => addChromeBlock(blk)}
       />

@@ -85,6 +85,20 @@ interface StudioState {
   addCmsItem: (item: Omit<CmsItem, "id">) => string;
   updateCmsItem: (id: string, patch: Partial<Omit<CmsItem, "id">>) => void;
   deleteCmsItem: (id: string) => void;
+  applyBlockTranslation: (
+    blockId: string,
+    targetLocale: Locale,
+    translated: Record<string, string>
+  ) => void;
+  applyPageTranslation: (
+    pageId: string,
+    targetLocale: Locale,
+    translated: Record<string, string>
+  ) => void;
+  applyCategoriesTranslation: (
+    targetLocale: Locale,
+    translated: Record<string, string>
+  ) => void;
 
   addBlock: (type: BlockType, insertIndex?: number) => void;
   addChromeBlock: (customBlock: CustomChromeBlock, insertIndex?: number) => void;
@@ -354,6 +368,215 @@ export const useProjectStore = create<StudioState>()(
           commitProject((prev) => ({
             ...prev,
             items: prev.items.filter((item) => item.id !== id),
+          }));
+        },
+
+        applyBlockTranslation: (blockId, targetLocale, translated) => {
+          const applyToBlock = (b: SiteBlock): SiteBlock => {
+            if (b.id !== blockId) return b;
+            let next: SiteBlock = JSON.parse(JSON.stringify(b)) as SiteBlock;
+            for (const [k, v] of Object.entries(translated)) {
+              if (!v || !v.trim()) continue;
+              if (k.startsWith("chrome.") && next.chrome) {
+                const ck = k.slice(7);
+                next = {
+                  ...next,
+                  chrome: {
+                    ...next.chrome,
+                    fields: {
+                      ...next.chrome.fields,
+                      [targetLocale]: {
+                        ...(next.chrome.fields[targetLocale] ?? {}),
+                        [ck]: v,
+                      },
+                    },
+                  },
+                };
+              } else if (k.startsWith("content.")) {
+                const ck = k.slice(8) as keyof BlockTextContent;
+                next = {
+                  ...next,
+                  content: {
+                    ...next.content,
+                    [targetLocale]: {
+                      ...(next.content[targetLocale] ?? {}),
+                      [ck]: v,
+                    },
+                  },
+                };
+              } else if (k.startsWith("item.") && next.items) {
+                const rest = k.slice(5);
+                const featMarker = ".feat.";
+                if (rest.includes(featMarker)) {
+                  const [itemId, idxStr] = rest.split(featMarker);
+                  const idx = Number(idxStr);
+                  next.items = next.items.map((it) => {
+                    if (it.id !== itemId) return it;
+                    const baseFeatures = [
+                      ...(it.content[targetLocale]?.features ??
+                        it.content.ru?.features ??
+                        []),
+                    ];
+                    baseFeatures[idx] = v;
+                    return {
+                      ...it,
+                      content: {
+                        ...it.content,
+                        [targetLocale]: {
+                          ...it.content[targetLocale],
+                          features: baseFeatures,
+                        },
+                      },
+                    };
+                  });
+                } else {
+                  const dotIdx = rest.lastIndexOf(".");
+                  if (dotIdx > 0) {
+                    const itemId = rest.slice(0, dotIdx);
+                    const field = rest.slice(dotIdx + 1) as
+                      | "label"
+                      | "title"
+                      | "description"
+                      | "buttonText";
+                    next.items = next.items.map((it) =>
+                      it.id === itemId
+                        ? {
+                            ...it,
+                            content: {
+                              ...it.content,
+                              [targetLocale]: {
+                                ...it.content[targetLocale],
+                                [field]: v,
+                              },
+                            },
+                          }
+                        : it
+                    );
+                  }
+                }
+              }
+            }
+            return next;
+          };
+
+          commitProject((prev) => updateActivePageBlocks(prev, (blocks) => blocks.map(applyToBlock)));
+        },
+
+        applyPageTranslation: (pageId, targetLocale, translated) => {
+          commitProject((prev) => {
+            const groupedByBlock: Record<string, Record<string, string>> = {};
+            let pageTitle: string | undefined;
+
+            for (const [k, v] of Object.entries(translated)) {
+              if (!v || !v.trim()) continue;
+              if (k === "page.title") {
+                pageTitle = v;
+              } else if (k.startsWith("blk.")) {
+                const sep = k.indexOf("::");
+                if (sep > 4) {
+                  const blockId = k.slice(4, sep);
+                  const innerKey = k.slice(sep + 2);
+                  groupedByBlock[blockId] ??= {};
+                  groupedByBlock[blockId][innerKey] = v;
+                }
+              }
+            }
+
+            return {
+              ...prev,
+              pages: prev.pages.map((p) => {
+                if (p.id !== pageId) return p;
+                return {
+                  ...p,
+                  title: pageTitle
+                    ? { ...p.title, [targetLocale]: pageTitle }
+                    : p.title,
+                  blocks: p.blocks.map((b) => {
+                    const blockMap = groupedByBlock[b.id];
+                    if (!blockMap) return b;
+                    const cloned = JSON.parse(JSON.stringify(b)) as SiteBlock;
+                    for (const [ik, iv] of Object.entries(blockMap)) {
+                      if (ik.startsWith("chrome.") && cloned.chrome) {
+                        cloned.chrome.fields[targetLocale] = {
+                          ...(cloned.chrome.fields[targetLocale] ?? {}),
+                          [ik.slice(7)]: iv,
+                        };
+                      } else if (ik.startsWith("content.")) {
+                        cloned.content[targetLocale] = {
+                          ...(cloned.content[targetLocale] ?? {}),
+                          [ik.slice(8) as keyof BlockTextContent]: iv,
+                        };
+                      } else if (ik.startsWith("item.") && cloned.items) {
+                        const rest = ik.slice(5);
+                        const featMarker = ".feat.";
+                        if (rest.includes(featMarker)) {
+                          const [itemId, idxStr] = rest.split(featMarker);
+                          const idx = Number(idxStr);
+                          cloned.items = cloned.items.map((it) => {
+                            if (it.id !== itemId) return it;
+                            const feats = [
+                              ...(it.content[targetLocale]?.features ??
+                                it.content.ru?.features ??
+                                []),
+                            ];
+                            feats[idx] = iv;
+                            return {
+                              ...it,
+                              content: {
+                                ...it.content,
+                                [targetLocale]: {
+                                  ...it.content[targetLocale],
+                                  features: feats,
+                                },
+                              },
+                            };
+                          });
+                        } else {
+                          const dotIdx = rest.lastIndexOf(".");
+                          if (dotIdx > 0) {
+                            const itemId = rest.slice(0, dotIdx);
+                            const field = rest.slice(dotIdx + 1) as
+                              | "label"
+                              | "title"
+                              | "description"
+                              | "buttonText";
+                            cloned.items = cloned.items.map((it) =>
+                              it.id === itemId
+                                ? {
+                                    ...it,
+                                    content: {
+                                      ...it.content,
+                                      [targetLocale]: {
+                                        ...it.content[targetLocale],
+                                        [field]: iv,
+                                      },
+                                    },
+                                  }
+                                : it
+                            );
+                          }
+                        }
+                      }
+                    }
+                    return cloned;
+                  }),
+                };
+              }),
+            };
+          });
+        },
+
+        applyCategoriesTranslation: (targetLocale, translated) => {
+          commitProject((prev) => ({
+            ...prev,
+            categories: prev.categories.map((cat) => {
+              const val = translated[`cat.${cat.id}`];
+              if (!val || !val.trim()) return cat;
+              return {
+                ...cat,
+                name: { ...cat.name, [targetLocale]: val },
+              };
+            }),
           }));
         },
 
