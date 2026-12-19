@@ -21,7 +21,6 @@ import {
 import {
   BORDER_KEYS,
   COLOR_KEYS,
-  GRADIENT_PRESETS,
   LAYOUT_KEYS,
   SPACING_KEYS,
   TYPO_KEYS,
@@ -31,6 +30,7 @@ import {
 } from "@/lib/default-styles";
 import { STUDIO_I18N } from "@/lib/i18n-studio";
 import { useProjectStore } from "@/store/useProjectStore";
+import { GradientEditor } from "./GradientEditor";
 import { ImageUploader } from "./ImageUploader";
 import type {
   AlignX,
@@ -945,35 +945,16 @@ export function RightInspector({
               onInspectEnd={endInspect}
               onChange={(v) => setStyle({ bgColor: v })}
             />
-            <div
-              className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1.5"
-              onMouseEnter={() => startInspect("bgGradient")}
-              onMouseLeave={endInspect}
-            >
-              <span className="text-[11px] text-[#B6BDC8]">
-                {t.fields.bgGradient}
-              </span>
-              <div className="grid grid-cols-5 border border-[#23252A]">
-                {GRADIENT_PRESETS.map((g) => (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => {
-                      startInspect("bgGradient");
-                      setStyle({ bgGradient: g.value });
-                      endInspect();
-                    }}
-                    className={`h-[22px] text-[9px] border-r last:border-r-0 border-[#23252A] cursor-pointer ${
-                      eff.bgGradient === g.value
-                        ? "bg-[#2563EB]/25 text-[#F1F3F5]"
-                        : "bg-[#0E1014] text-[#98A0AC] hover:text-[#F1F3F5]"
-                    }`}
-                  >
-                    {g.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <GradientEditor
+              value={eff.bgGradient}
+              onChange={(v) => setStyle({ bgGradient: v })}
+              label={t.fields.bgGradient}
+              locale={uiLocale}
+              overridden={ov("bgGradient")}
+              onResetOverride={() => resetKey("bgGradient")}
+              onInspectStart={() => startInspect("bgGradient")}
+              onInspectEnd={endInspect}
+            />
             <div className="px-3 py-2 border-b border-[#23252A]">
               <ImageUploader
                 value={eff.bgImage}

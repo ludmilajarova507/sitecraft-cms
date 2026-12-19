@@ -5,6 +5,7 @@ import {
   SPACING_KEYS,
   resolveEffectiveStyle,
 } from "@/lib/default-styles";
+import { formatGradientHudSummary } from "@/lib/gradient-utils";
 import type {
   BaseBlockStyleConfig,
   BlockStyleKey,
@@ -42,7 +43,7 @@ const CSS_LABEL_MAP: Record<BlockStyleKey, (eff: BaseBlockStyleConfig) => [strin
   opacity: (e) => ["opacity", `${e.opacity}%`],
   sectionTheme: (e) => ["theme", e.sectionTheme],
   bgColor: (e) => ["background-color", e.bgColor || "theme"],
-  bgGradient: (e) => ["background-image", e.bgGradient ? "gradient" : "none"],
+  bgGradient: (e) => ["background-image", formatGradientHudSummary(e.bgGradient)],
   bgImage: (e) => ["bg-image", e.bgImage ? "custom" : "none"],
   bgOverlay: (e) => ["bg-overlay", `${e.bgOverlay}%`],
   textColor: (e) => ["color", e.textColor || "theme"],
