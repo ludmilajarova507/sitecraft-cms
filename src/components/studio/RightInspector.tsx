@@ -25,6 +25,7 @@ import {
 } from "@/lib/default-styles";
 import { STUDIO_I18N } from "@/lib/i18n-studio";
 import { useProjectStore } from "@/store/useProjectStore";
+import { ImageUploader } from "./ImageUploader";
 import type {
   AlignX,
   AlignY,
@@ -792,14 +793,14 @@ export function RightInspector({
                 ))}
               </div>
             </div>
-            <div className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1">
-              <span className="text-[11px] text-[#B6BDC8]">{t.fields.bgImage}</span>
-              <input
-                type="text"
+            <div className="px-3 py-2 border-b border-[#23252A]">
+              <ImageUploader
                 value={eff.bgImage}
-                placeholder="https://... (ImageUploader в Шаге 3)"
-                onChange={(e) => setStyle({ bgImage: e.target.value })}
-                className="h-[24px] px-2 font-mono-tech text-[10px] bg-[#0E1014] border border-[#23252A] text-[#F1F3F5] focus:outline-none focus:border-[#2563EB]"
+                onChange={(url) => setStyle({ bgImage: url })}
+                label={t.fields.bgImage}
+                locale={uiLocale}
+                testIdPrefix="bg-image"
+                compact
               />
             </div>
             <SliderCell
@@ -1044,17 +1045,14 @@ export function RightInspector({
           })}
 
           {block.type === "hero" ? (
-            <div className="px-3 py-2 border-b border-[#23252A] flex flex-col gap-1">
-              <label className="font-mono-tech text-[9px] uppercase text-[#98A0AC]">
-                Hero Image URL
-              </label>
-              <input
-                type="text"
+            <div className="px-3 py-2 border-b border-[#23252A]">
+              <ImageUploader
                 value={block.media?.imageUrl ?? ""}
-                onChange={(e) =>
-                  updateBlockMedia(block.id, { imageUrl: e.target.value })
-                }
-                className="h-[26px] px-2 font-mono-tech text-[10px] bg-[#0E1014] border border-[#23252A] text-[#F1F3F5] focus:outline-none focus:border-[#2563EB]"
+                onChange={(url) => updateBlockMedia(block.id, { imageUrl: url })}
+                label={uiLocale === "ru" ? "Изображение Hero" : "Hero rasmi"}
+                locale={uiLocale}
+                testIdPrefix="hero-image"
+                compact
               />
             </div>
           ) : null}

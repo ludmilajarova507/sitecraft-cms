@@ -21,6 +21,7 @@ import { compileTailwindFromHtml } from "@/lib/tailwind-runtime";
 import { TEMPLATE_META } from "@/lib/templates";
 import { useProjectStore } from "@/store/useProjectStore";
 import type { BlockType, CustomChromeBlock } from "@/types/project";
+import { ImageUploader } from "./ImageUploader";
 
 interface LeftSidebarProps {
   customBlocks: CustomChromeBlock[];
@@ -100,9 +101,13 @@ export function LeftSidebar({
   const addPage = useProjectStore((s) => s.addPage);
   const deletePage = useProjectStore((s) => s.deletePage);
   const updateProjectTheme = useProjectStore((s) => s.updateProjectTheme);
+  const updateBlockMedia = useProjectStore((s) => s.updateBlockMedia);
+  const updateBlockStyle = useProjectStore((s) => s.updateBlockStyle);
+  const breakpoint = useProjectStore((s) => s.breakpoint);
 
   const [newPageTitle, setNewPageTitle] = useState("");
   const [newPageSlug, setNewPageSlug] = useState("");
+  const [pickedMediaUrl, setPickedMediaUrl] = useState("");
 
   const t = STUDIO_I18N[uiLocale];
   const activePage = project.pages.find((p) => p.id === project.activePageId);
@@ -529,17 +534,60 @@ export function LeftSidebar({
 
       {activeTab === "media" ? (
         <div className="flex flex-col">
-          <div className="px-3 py-2 border-b border-[#23252A] font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] flex items-center gap-1.5">
-            <ImageIcon className="w-3.5 h-3.5 text-[#98A0AC]" strokeWidth={1.5} />
-            {t.left.mediaTitle}
+          <div className="px-3 py-2 border-b border-[#23252A] font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5">
+              <ImageIcon className="w-3.5 h-3.5 text-[#2563EB]" strokeWidth={1.5} />
+              {t.left.mediaTitle}
+            </span>
+            <span className="font-mono-tech text-[9px] text-[#656D79]">WEBP</span>
           </div>
-          <div className="p-3 border-b border-[#23252A] text-[11px] text-[#98A0AC] leading-relaxed">
-            <div className="font-mono-tech text-[10px] text-[#F1F3F5] mb-1.5">
-              SHARP // AUTO-WEBP (1600PX)
+
+          <div className="px-3 py-1.5 border-b border-[#23252A] bg-[#0F1013] font-mono-tech text-[9px] text-[#98A0AC]">
+            MAX 10MB {"//"} AUTO-RESIZE 1600PX
+          </div>
+
+          <div className="p-3 border-b border-[#23252A]">
+            <ImageUploader
+              value={pickedMediaUrl}
+              onChange={(url) => setPickedMediaUrl(url)}
+              locale={uiLocale}
+              testIdPrefix="sidebar-media"
+            />
+          </div>
+
+          {pickedMediaUrl && selectedBlockId ? (
+            <div className="p-3 border-b border-[#23252A] flex flex-col gap-1.5">
+              <span className="font-mono-tech text-[9px] uppercase text-[#656D79]">
+                {uiLocale === "ru"
+                  ? "Применить к выбранному блоку"
+                  : "Tanlangan blokka qo'llash"}
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateBlockMedia(selectedBlockId, {
+                      imageUrl: pickedMediaUrl,
+                    })
+                  }
+                  className="h-[26px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[10px] font-medium cursor-pointer"
+                >
+                  {uiLocale === "ru" ? "В фото Hero" : "Hero rasmiga"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateBlockStyle(selectedBlockId, breakpoint, {
+                      bgImage: pickedMediaUrl,
+                    })
+                  }
+                  className="h-[26px] border border-[#2F333A] bg-[#16181D] hover:border-[#2563EB] text-[#F1F3F5] text-[10px] font-medium cursor-pointer"
+                >
+                  {uiLocale === "ru" ? "На фон секции" : "Seksiya foniga"}
+                </button>
+              </div>
             </div>
-            Серверная загрузка PNG/JPG/WebP, авто-сжатие в .webp и ImageUploader
-            подключаются на Шаге 3.
-          </div>
+          ) : null}
         </div>
       ) : null}
     </aside>

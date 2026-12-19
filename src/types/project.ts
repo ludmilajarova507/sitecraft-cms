@@ -238,3 +238,13 @@ export interface CustomChromeBlock {
   fields: Record<Locale, Record<string, string>>;
   createdAt: string;
 }
+
+export interface MediaAsset {
+  filename: string;
+  url: string;
+  originalName?: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+  createdAt: string;
+}
