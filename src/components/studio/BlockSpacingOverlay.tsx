@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   BORDER_KEYS,
   SPACING_KEYS,
@@ -18,6 +19,19 @@ interface BlockSpacingOverlayProps {
   breakpoint: Breakpoint;
   activeKey: BlockStyleKey | null;
   pinned: boolean;
+}
+
+interface RelRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+interface MeasuredGaps {
+  elements: RelRect[];
+  columnGaps: RelRect[];
+  rowGaps: RelRect[];
 }
 
 const CSS_LABEL_MAP: Record<BlockStyleKey, (eff: BaseBlockStyleConfig) => [string, string]> = {
@@ -80,15 +94,156 @@ function DimensionPill({
   );
 }
 
+function measureBlockElementGaps(blockId: string): MeasuredGaps | null {
+  const section = document.getElementById(`block-${blockId}`);
+  if (!section) return null;
+  const wrapper = section.closest(".sc-block-wrapper") as HTMLElement | null;
+  if (!wrapper) return null;
+
+  const container =
+    (section.querySelector(".sc-grid") as HTMLElement | null) ??
+    (section.querySelector(".sc-hero-split") as HTMLElement | null) ??
+    (section.querySelector(".sc-hero-actions") as HTMLElement | null);
+
+  if (!container) return null;
+
+  const wrapperRect = wrapper.getBoundingClientRect();
+  const containerRect = container.getBoundingClientRect();
+
+  const rawChildren = Array.from(container.children)
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width > 1 && r.height > 1);
+
+  if (rawChildren.length < 2) {
+    return {
+      elements: rawChildren.map((r) => ({
+        left: r.left - wrapperRect.left,
+        top: r.top - wrapperRect.top,
+        width: r.width,
+        height: r.height,
+      })),
+      columnGaps: [],
+      rowGaps: [],
+    };
+  }
+
+  // Group children into horizontal rows by overlapping vertical centers
+  const rows: DOMRect[][] = [];
+  const sortedByTop = [...rawChildren].sort((a, b) => a.top - b.top);
+  for (const rect of sortedByTop) {
+    const centerY = rect.top + rect.height / 2;
+    const match = rows.find((row) => {
+      const first = row[0];
+      return centerY >= first.top - 8 && centerY <= first.bottom + 8;
+    });
+    if (match) match.push(rect);
+    else rows.push([rect]);
+  }
+
+  const columnGaps: RelRect[] = [];
+  const rowBounds: Array<{ top: number; bottom: number }> = [];
+
+  for (const row of rows) {
+    const sorted = [...row].sort((a, b) => a.left - b.left);
+    const minTop = Math.min(...sorted.map((r) => r.top));
+    const maxBottom = Math.max(...sorted.map((r) => r.bottom));
+    rowBounds.push({ top: minTop, bottom: maxBottom });
+
+    for (let i = 0; i < sorted.length - 1; i++) {
+      const a = sorted[i];
+      const b = sorted[i + 1];
+      const width = Math.max(0, b.left - a.right);
+      columnGaps.push({
+        left: a.right - wrapperRect.left,
+        top: minTop - wrapperRect.top,
+        width: Math.round(width),
+        height: maxBottom - minTop,
+      });
+    }
+  }
+
+  const rowGaps: RelRect[] = [];
+  rowBounds.sort((a, b) => a.top - b.top);
+  for (let i = 0; i < rowBounds.length - 1; i++) {
+    const a = rowBounds[i];
+    const b = rowBounds[i + 1];
+    const height = Math.max(0, b.top - a.bottom);
+    rowGaps.push({
+      left: containerRect.left - wrapperRect.left,
+      top: a.bottom - wrapperRect.top,
+      width: containerRect.width,
+      height: Math.round(height),
+    });
+  }
+
+  return {
+    elements: rawChildren.map((r) => ({
+      left: r.left - wrapperRect.left,
+      top: r.top - wrapperRect.top,
+      width: r.width,
+      height: r.height,
+    })),
+    columnGaps,
+    rowGaps,
+  };
+}
+
 export function BlockSpacingOverlay({
   block,
   breakpoint,
   activeKey,
   pinned,
 }: BlockSpacingOverlayProps) {
-  if (!activeKey && !pinned) return null;
-
   const eff = resolveEffectiveStyle(block.styles, breakpoint);
+  const showGridGap = activeKey === "columns" || activeKey === "gap";
+
+  const [measured, setMeasured] = useState<MeasuredGaps | null>(null);
+
+  useEffect(() => {
+    if (!showGridGap) return;
+
+    let rafId = 0;
+    const scheduleMeasure = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        setMeasured(measureBlockElementGaps(block.id));
+      });
+    };
+
+    scheduleMeasure();
+
+    const section = document.getElementById(`block-${block.id}`);
+    const ro =
+      typeof ResizeObserver !== "undefined" && section
+        ? new ResizeObserver(scheduleMeasure)
+        : null;
+    if (ro && section) {
+      ro.observe(section);
+    }
+    window.addEventListener("resize", scheduleMeasure);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      window.removeEventListener("resize", scheduleMeasure);
+    };
+  }, [
+    showGridGap,
+    block.id,
+    breakpoint,
+    eff.gap,
+    eff.columns,
+    eff.mediaPosition,
+    eff.paddingTop,
+    eff.paddingBottom,
+    eff.paddingX,
+    eff.widthPercent,
+    eff.containerMaxWidth,
+    eff.marginTop,
+    eff.marginBottom,
+  ]);
+
+  if (!activeKey && !pinned) return null;
 
   const showMargins =
     pinned || (activeKey !== null && SPACING_KEYS.includes(activeKey));
@@ -103,7 +258,6 @@ export function BlockSpacingOverlay({
     activeKey === "alignY" ||
     activeKey === "mediaPosition" ||
     activeKey === "paddingX";
-  const showGridGap = activeKey === "columns" || activeKey === "gap";
   const showRadiusGuides =
     activeKey !== null && BORDER_KEYS.includes(activeKey);
 
@@ -125,7 +279,9 @@ export function BlockSpacingOverlay({
       {showMargins && (eff.marginTop > 0 || activeKey === "marginTop") ? (
         <div
           className={`absolute left-0 right-0 top-0 flex items-center justify-center ${
-            eff.marginTop > 0 ? "sc-hatch-margin border-b border-dashed border-[#F59E0B]" : "border-t-2 border-[#F59E0B]"
+            eff.marginTop > 0
+              ? "sc-hatch-margin border-b border-dashed border-[#F59E0B]"
+              : "border-t-2 border-[#F59E0B]"
           }`}
           style={{
             height: eff.marginTop > 0 ? `${eff.marginTop}px` : "2px",
@@ -142,7 +298,9 @@ export function BlockSpacingOverlay({
       {showMargins && (eff.marginBottom > 0 || activeKey === "marginBottom") ? (
         <div
           className={`absolute left-0 right-0 bottom-0 flex items-center justify-center ${
-            eff.marginBottom > 0 ? "sc-hatch-margin border-t border-dashed border-[#F59E0B]" : "border-b-2 border-[#F59E0B]"
+            eff.marginBottom > 0
+              ? "sc-hatch-margin border-t border-dashed border-[#F59E0B]"
+              : "border-b-2 border-[#F59E0B]"
           }`}
           style={{
             height: eff.marginBottom > 0 ? `${eff.marginBottom}px` : "2px",
@@ -155,6 +313,78 @@ export function BlockSpacingOverlay({
         </div>
       ) : null}
 
+      {/* REAL DOM ELEMENT-TO-ELEMENT GAP OVERLAY */}
+      {showGridGap && measured ? (
+        <div className="absolute inset-0">
+          {/* Dashed outlines around actual elements */}
+          {measured.elements.map((el, i) => (
+            <div
+              key={`el-${i}`}
+              data-testid="gap-element-outline"
+              className="absolute border border-dashed border-[#3B82F6]/65"
+              style={{
+                left: `${el.left}px`,
+                top: `${el.top}px`,
+                width: `${el.width}px`,
+                height: `${el.height}px`,
+              }}
+            />
+          ))}
+
+          {/* Exact horizontal (column) gap strips directly between elements */}
+          {measured.columnGaps.map((g, i) => (
+            <div
+              key={`cg-${i}`}
+              data-testid="gap-col-strip"
+              className={`absolute flex items-center justify-center ${
+                g.width > 0
+                  ? "sc-hatch-gap border-l border-r border-dashed border-[#3B82F6]"
+                  : "border-l-2 border-[#3B82F6]"
+              }`}
+              style={{
+                left: `${g.left}px`,
+                top: `${g.top}px`,
+                width: g.width > 0 ? `${g.width}px` : "2px",
+                height: `${g.height}px`,
+              }}
+            >
+              {g.width >= 10 ? (
+                <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[1px] bg-[#3B82F6]" />
+              ) : null}
+              <div className="relative z-10">
+                <DimensionPill text={`${g.width}px`} tone="layout" />
+              </div>
+            </div>
+          ))}
+
+          {/* Exact vertical (row) gap strips directly between rows */}
+          {measured.rowGaps.map((g, i) => (
+            <div
+              key={`rg-${i}`}
+              data-testid="gap-row-strip"
+              className={`absolute flex items-center justify-center ${
+                g.height > 0
+                  ? "sc-hatch-gap border-t border-b border-dashed border-[#3B82F6]"
+                  : "border-t-2 border-[#3B82F6]"
+              }`}
+              style={{
+                left: `${g.left}px`,
+                top: `${g.top}px`,
+                width: `${g.width}px`,
+                height: g.height > 0 ? `${g.height}px` : "2px",
+              }}
+            >
+              {g.height >= 12 ? (
+                <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[1px] bg-[#3B82F6]" />
+              ) : null}
+              <div className="relative z-10">
+                <DimensionPill text={`${g.height}px`} tone="layout" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
       {/* Section inner frame bounded by marginTop/marginBottom & widthPercent */}
       <div
         className="absolute left-0 right-0 mx-auto"
@@ -163,27 +393,30 @@ export function BlockSpacingOverlay({
           bottom: `${eff.marginBottom}px`,
           width: `${eff.widthPercent}%`,
           borderRadius: `${eff.blockRadius}px`,
-          border: showRadiusGuides
-            ? "1.5px dashed #A78BFA"
-            : undefined,
+          border: showRadiusGuides ? "1.5px dashed #A78BFA" : undefined,
         }}
       >
         {/* 3. PADDING TOP */}
         {showPadding && (eff.paddingTop > 0 || activeKey === "paddingTop") ? (
           <div
             className={`absolute left-0 right-0 top-0 flex items-center justify-center ${
-              eff.paddingTop > 0 ? "sc-hatch-padding border-b border-dashed border-[#22C55E]" : "border-t-2 border-[#22C55E]"
+              eff.paddingTop > 0
+                ? "sc-hatch-padding border-b border-dashed border-[#22C55E]"
+                : "border-t-2 border-[#22C55E]"
             }`}
             style={{
               height: eff.paddingTop > 0 ? `${eff.paddingTop}px` : "2px",
               opacity: activeKey === "paddingTop" || pinned ? 1 : 0.72,
             }}
           >
-            {/* Vertical caliper tick line */}
             {eff.paddingTop >= 24 ? (
               <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[1px] bg-[#22C55E]" />
             ) : null}
-            <div className={eff.paddingTop > 16 ? "relative z-10" : "translate-y-[10px] relative z-10"}>
+            <div
+              className={
+                eff.paddingTop > 16 ? "relative z-10" : "translate-y-[10px] relative z-10"
+              }
+            >
               <DimensionPill text={`PT ${eff.paddingTop}px`} tone="padding" />
             </div>
           </div>
@@ -193,7 +426,9 @@ export function BlockSpacingOverlay({
         {showPadding && (eff.paddingBottom > 0 || activeKey === "paddingBottom") ? (
           <div
             className={`absolute left-0 right-0 bottom-0 flex items-center justify-center ${
-              eff.paddingBottom > 0 ? "sc-hatch-padding border-t border-dashed border-[#22C55E]" : "border-b-2 border-[#22C55E]"
+              eff.paddingBottom > 0
+                ? "sc-hatch-padding border-t border-dashed border-[#22C55E]"
+                : "border-b-2 border-[#22C55E]"
             }`}
             style={{
               height: eff.paddingBottom > 0 ? `${eff.paddingBottom}px` : "2px",
@@ -203,7 +438,13 @@ export function BlockSpacingOverlay({
             {eff.paddingBottom >= 24 ? (
               <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[1px] bg-[#22C55E]" />
             ) : null}
-            <div className={eff.paddingBottom > 16 ? "relative z-10" : "-translate-y-[10px] relative z-10"}>
+            <div
+              className={
+                eff.paddingBottom > 16
+                  ? "relative z-10"
+                  : "-translate-y-[10px] relative z-10"
+              }
+            >
               <DimensionPill text={`PB ${eff.paddingBottom}px`} tone="padding" />
             </div>
           </div>
@@ -227,7 +468,9 @@ export function BlockSpacingOverlay({
             <>
               <div
                 className={`absolute top-0 bottom-0 left-0 flex items-center justify-center ${
-                  eff.paddingX > 0 ? "sc-hatch-padding border-r border-dashed border-[#22C55E]" : "border-l-2 border-[#22C55E]"
+                  eff.paddingX > 0
+                    ? "sc-hatch-padding border-r border-dashed border-[#22C55E]"
+                    : "border-l-2 border-[#22C55E]"
                 }`}
                 style={{
                   width: eff.paddingX > 0 ? `${eff.paddingX}px` : "2px",
@@ -240,7 +483,9 @@ export function BlockSpacingOverlay({
               </div>
               <div
                 className={`absolute top-0 bottom-0 right-0 flex items-center justify-center ${
-                  eff.paddingX > 0 ? "sc-hatch-padding border-l border-dashed border-[#22C55E]" : "border-r-2 border-[#22C55E]"
+                  eff.paddingX > 0
+                    ? "sc-hatch-padding border-l border-dashed border-[#22C55E]"
+                    : "border-r-2 border-[#22C55E]"
                 }`}
                 style={{
                   width: eff.paddingX > 0 ? `${eff.paddingX}px` : "2px",
@@ -254,52 +499,7 @@ export function BlockSpacingOverlay({
             </>
           ) : null}
 
-          {/* 6. GRID COLUMNS & GAP VISUALIZER */}
-          {showGridGap ? (
-            <div
-              className="absolute inset-0 flex items-stretch"
-              style={{
-                paddingTop: `${eff.paddingTop}px`,
-                paddingBottom: `${eff.paddingBottom}px`,
-                paddingLeft: `${eff.paddingX}px`,
-                paddingRight: `${eff.paddingX}px`,
-              }}
-            >
-              <div
-                className="w-full h-full grid relative"
-                style={{
-                  gridTemplateColumns: `repeat(${Math.max(1, eff.columns)}, minmax(0, 1fr))`,
-                  gap: `${eff.gap}px`,
-                }}
-              >
-                {Array.from({ length: Math.max(1, eff.columns) }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-full border border-dashed border-[#3B82F6]/65 bg-[#3B82F6]/10 flex items-center justify-center relative"
-                  >
-                    {i < eff.columns - 1 && eff.gap > 0 ? (
-                      <div
-                        className="sc-hatch-gap absolute top-0 bottom-0 flex items-center justify-center"
-                        style={{
-                          right: `-${eff.gap}px`,
-                          width: `${eff.gap}px`,
-                        }}
-                      >
-                        {i === 0 ? (
-                          <DimensionPill text={`${eff.gap}px`} tone="layout" />
-                        ) : null}
-                      </div>
-                    ) : null}
-                    <span className="font-mono-tech text-[9px] text-[#DBEAFE] bg-[#1E3A8A]/85 px-1 py-0.5">
-                      C{i + 1}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {/* 7. CONTAINER WIDTH DIMENSION BAR */}
+          {/* 6. CONTAINER WIDTH DIMENSION BAR */}
           {showContainerGuides &&
           (activeKey === "widthPercent" ||
             activeKey === "containerMaxWidth" ||
@@ -314,7 +514,7 @@ export function BlockSpacingOverlay({
             </div>
           ) : null}
 
-          {/* 8. MIN-HEIGHT CALIPER */}
+          {/* 7. MIN-HEIGHT CALIPER */}
           {activeKey === "minHeight" ? (
             <div className="absolute top-1 bottom-1 right-2 flex flex-col items-center justify-center gap-1">
               <div className="w-[1px] flex-1 bg-[#3B82F6]" />
@@ -328,7 +528,7 @@ export function BlockSpacingOverlay({
         </div>
       </div>
 
-      {/* 9. UNIVERSAL LIVE PROPERTY HUD (for ANY adjusted CSS property) */}
+      {/* 8. UNIVERSAL LIVE PROPERTY HUD (for ANY adjusted CSS property) */}
       {hudEntry ? (
         <div
           data-testid="live-style-hud"
