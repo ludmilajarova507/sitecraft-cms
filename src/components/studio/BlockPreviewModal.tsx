@@ -32,7 +32,7 @@ export type BlockPreviewTarget =
   | {
       kind: "catalog";
       block: CustomChromeBlock;
-      sourceTag: "21ST.DEV" | "OPEN-UI" | "CHROME";
+      sourceTag: "21ST.DEV" | "OPEN-UI" | "NAMETHATUI" | "CHROME";
     };
 
 interface BlockPreviewModalProps {

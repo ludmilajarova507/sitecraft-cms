@@ -1,0 +1,418 @@
+import type { CustomChromeBlock } from "@/types/project";
+
+export const COMPONENTS_NAMETHATUI_BLUEPRINTS: CustomChromeBlock[] = [
+  {
+    id: "ntui-mega-menu",
+    name: "Mega Menu Navigation",
+    category: "custom",
+    sourceUrl: "https://namethatui.com/",
+    domain: "namethatui.com",
+    html: `<div class="bg-zinc-50 text-zinc-900 p-6 border border-zinc-200"><div class="max-w-6xl mx-auto bg-white border border-zinc-200 rounded-xl shadow-sm overflow-hidden"><div class="px-6 py-4 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-4"><div class="flex items-center gap-6"><span class="font-mono text-sm font-bold tracking-tight text-zinc-950" data-field="brand">SITECRAFT // OS</span><nav class="flex flex-wrap items-center gap-5 text-xs font-medium text-zinc-600"><span class="text-blue-600 font-semibold border-b-2 border-blue-600 pb-1" data-field="nav_active">Платформа</span><a href="#pricing" data-field="nav_two">Тарифы</a><a href="#docs" data-field="nav_three">Документация</a><a href="#company" data-field="nav_four">Компания</a></nav></div><div class="flex items-center gap-2"><a href="#login" class="px-3.5 py-1.5 text-xs font-medium text-zinc-700 border border-zinc-300 rounded-md" data-field="login_cta">Войти</a><a href="#demo" class="px-4 py-1.5 text-xs font-semibold bg-zinc-950 text-white rounded-md" data-field="primary_cta">Запустить</a></div></div><div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6"><div class="flex flex-col gap-3"><span class="font-mono text-xs uppercase tracking-widest text-zinc-400" data-field="col_one_title">ПРОДУКТ</span><div class="flex flex-col gap-2.5"><div class="p-3 bg-zinc-50 border border-zinc-200 rounded-lg"><div class="text-sm font-semibold text-zinc-900" data-field="p1_title">Визуальный редактор</div><div class="text-xs text-zinc-500 mt-0.5" data-field="p1_desc">Адаптивные сетки, брейкпоинты и инспектор отступов</div></div><div class="p-3 bg-white border border-zinc-200 rounded-lg"><div class="text-sm font-semibold text-zinc-900" data-field="p2_title">Мини-CMS RU / UZ</div><div class="text-xs text-zinc-500 mt-0.5" data-field="p2_desc">Каталог товаров в UZS, статьи и быстрая фильтрация</div></div></div></div><div class="flex flex-col gap-3"><span class="font-mono text-xs uppercase tracking-widest text-zinc-400" data-field="col_two_title">РЕСУРСЫ</span><div class="flex flex-col gap-2.5"><div class="p-3 bg-white border border-zinc-200 rounded-lg"><div class="text-sm font-semibold text-zinc-900" data-field="r1_title">Импорт из Chrome</div><div class="text-xs text-zinc-500 mt-0.5" data-field="r1_desc">Перенос блоков с любых сайтов по API с авто-переводом</div></div><div class="p-3 bg-white border border-zinc-200 rounded-lg"><div class="text-sm font-semibold text-zinc-900" data-field="r2_title">Автономный ZIP</div><div class="text-xs text-zinc-500 mt-0.5" data-field="r2_desc">Готовый статический сайт с оптимизацией фото в WebP</div></div></div></div><div class="p-5 bg-zinc-950 text-white rounded-xl flex flex-col justify-between gap-4 border border-zinc-800"><div class="flex flex-col gap-2"><span class="font-mono text-xs uppercase tracking-widest text-blue-400" data-field="spot_badge">RELEASE 2026</span><h3 class="text-lg font-bold leading-snug" data-field="spot_title">Единая дизайн-система для команд в Ташкенте</h3><p class="text-xs text-zinc-400 leading-relaxed" data-field="spot_desc">Сократите время запуска корпоративных страниц и промо-лендингов с трёх недель до одного дня.</p></div><a href="#release" class="inline-block px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-md text-center" data-field="spot_cta">Читать обзор релиза</a></div></div></div></div>`,
+    designPrompt:
+      "NameThatUI Pattern: Mega Menu (multi-column dropdown panel). Structured top navigation bar with active underline indicator above a 3-column menu surface separating Product items, Resources links, and a dark featured spotlight card.",
+    fields: {
+      ru: {
+        brand: "SITECRAFT // OS",
+        nav_active: "Платформа",
+        nav_two: "Тарифы",
+        nav_three: "Документация",
+        nav_four: "Компания",
+        login_cta: "Войти",
+        primary_cta: "Запустить",
+        col_one_title: "ПРОДУКТ",
+        p1_title: "Визуальный редактор",
+        p1_desc: "Адаптивные сетки, брейкпоинты и инспектор отступов",
+        p2_title: "Мини-CMS RU / UZ",
+        p2_desc: "Каталог товаров в UZS, статьи и быстрая фильтрация",
+        col_two_title: "РЕСУРСЫ",
+        r1_title: "Импорт из Chrome",
+        r1_desc: "Перенос блоков с любых сайтов по API с авто-переводом",
+        r2_title: "Автономный ZIP",
+        r2_desc: "Готовый статический сайт с оптимизацией фото в WebP",
+        spot_badge: "RELEASE 2026",
+        spot_title: "Единая дизайн-система для команд в Ташкенте",
+        spot_desc:
+          "Сократите время запуска корпоративных страниц и промо-лендингов с трёх недель до одного дня.",
+        spot_cta: "Читать обзор релиза",
+      },
+      uz: {
+        brand: "SITECRAFT // OS",
+        nav_active: "Platforma",
+        nav_two: "Tariflar",
+        nav_three: "Hujjatlar",
+        nav_four: "Kompaniya",
+        login_cta: "Kirish",
+        primary_cta: "Boshlash",
+        col_one_title: "MAHSULOT",
+        p1_title: "Vizual muharrir",
+        p1_desc: "Moslashuvchan to'rlar, breykpointlar va masofa inspektori",
+        p2_title: "Mini-CMS RU / UZ",
+        p2_desc: "UZS tovarlar katalogi, maqolalar va tezkor filtrlash",
+        col_two_title: "RESURSLAR",
+        r1_title: "Chrome orqali import",
+        r1_desc: "Istalgan saytdan bloklarni API va avto-tarjima bilan olish",
+        r2_title: "Mustaqil ZIP",
+        r2_desc: "WebP optimallashtirilgan tayyor statik sayt eksporti",
+        spot_badge: "RELEASE 2026",
+        spot_title: "Toshkent jamoalari uchun yagona dizayn-tizim",
+        spot_desc:
+          "Korporativ sahifalar va promo-lendinglarni ishga tushirish vaqtini uch haftadan bir kunga qisqartiring.",
+        spot_cta: "Reliz sharhini o'qish",
+      },
+    },
+    createdAt: "2026-12-26T09:00:00.000Z",
+  },
+  {
+    id: "ntui-scrollspy-docs",
+    name: "Scrollspy On-This-Page",
+    category: "features",
+    sourceUrl: "https://namethatui.com/",
+    domain: "namethatui.com",
+    html: `<div class="bg-white text-zinc-900 p-10 border border-zinc-200"><div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-[1fr_240px] gap-10 items-start"><article class="flex flex-col gap-6"><div class="flex flex-col gap-2 border-b border-zinc-200 pb-5"><span class="font-mono text-xs uppercase tracking-widest text-blue-600 font-semibold" data-field="eyebrow">ARCHITECTURE GUIDE</span><h2 class="text-3xl font-bold tracking-tight text-zinc-950" data-field="title">Регламент запуска корпоративного портала</h2><p class="text-sm text-zinc-600 leading-relaxed" data-field="intro">Последовательный стандарт подготовки контента, медиафайлов и мультиязычных страниц перед публикацией в продакшен.</p></div><div class="flex flex-col gap-2"><h3 class="text-lg font-semibold text-zinc-900" data-field="sec1_title">01. Подготовка структуры страниц</h3><p class="text-sm text-zinc-600 leading-relaxed" data-field="sec1_body">Соберите ключевые секции из каталога, настройте сетку под Desktop 1280px, Tablet 768px и Mobile 390px и зафиксируйте токены типографики.</p></div><div class="flex flex-col gap-2"><h3 class="text-lg font-semibold text-zinc-900" data-field="sec2_title">02. Локализация RU / UZ</h3><p class="text-sm text-zinc-600 leading-relaxed" data-field="sec2_body">Заполните русскоязычный оригинал и выполните перевод на узбекскую латиницу через ИИ-модуль с ручной проверкой юридических формулировок.</p></div><div class="flex flex-col gap-2"><h3 class="text-lg font-semibold text-zinc-900" data-field="sec3_title">03. Экспорт и размещение</h3><p class="text-sm text-zinc-600 leading-relaxed" data-field="sec3_body">Выгрузите автономный ZIP-архив: все изображения автоматически пережимаются в WebP, а адаптивные @media-правила собираются в единый styles.css.</p></div></article><aside class="p-4 bg-zinc-50 border border-zinc-200 rounded-lg flex flex-col gap-3"><span class="font-mono text-xs uppercase tracking-widest text-zinc-500 font-semibold" data-field="toc_title">НА ЭТОЙ СТРАНИЦЕ</span><nav class="flex flex-col text-xs border-l border-zinc-200"><a href="#s1" class="pl-3 py-1.5 text-zinc-500" data-field="toc_one">01. Структура страниц</a><a href="#s2" class="pl-3 py-1.5 border-l-2 border-blue-600 text-blue-600 font-semibold" data-field="toc_two">02. Локализация RU / UZ</a><a href="#s3" class="pl-3 py-1.5 text-zinc-500" data-field="toc_three">03. Экспорт и деплой</a><a href="#s4" class="pl-3 py-1.5 text-zinc-500" data-field="toc_four">04. Чек-лист SLA</a></nav><div class="pt-3 border-t border-zinc-200 flex flex-col gap-1"><span class="font-mono text-xs text-zinc-400" data-field="meta_label">UPDATED</span><span class="font-mono text-xs font-medium text-zinc-800" data-field="meta_val">DEC 2026 // v2.4</span></div></aside></div></div>`,
+    designPrompt:
+      "NameThatUI Pattern: Scrollspy / On-This-Page Outline. Asymmetric reading column paired with a compact secondary Table of Contents rail using a crisp 2px left border indicator on the active section anchor.",
+    fields: {
+      ru: {
+        eyebrow: "ARCHITECTURE GUIDE",
+        title: "Регламент запуска корпоративного портала",
+        intro:
+          "Последовательный стандарт подготовки контента, медиафайлов и мультиязычных страниц перед публикацией в продакшен.",
+        sec1_title: "01. Подготовка структуры страниц",
+        sec1_body:
+          "Соберите ключевые секции из каталога, настройте сетку под Desktop 1280px, Tablet 768px и Mobile 390px и зафиксируйте токены типографики.",
+        sec2_title: "02. Локализация RU / UZ",
+        sec2_body:
+          "Заполните русскоязычный оригинал и выполните перевод на узбекскую латиницу через ИИ-модуль с ручной проверкой юридических формулировок.",
+        sec3_title: "03. Экспорт и размещение",
+        sec3_body:
+          "Выгрузите автономный ZIP-архив: все изображения автоматически пережимаются в WebP, а адаптивные @media-правила собираются в единый styles.css.",
+        toc_title: "НА ЭТОЙ СТРАНИЦЕ",
+        toc_one: "01. Структура страниц",
+        toc_two: "02. Локализация RU / UZ",
+        toc_three: "03. Экспорт и деплой",
+        toc_four: "04. Чек-лист SLA",
+        meta_label: "UPDATED",
+        meta_val: "DEC 2026 // v2.4",
+      },
+      uz: {
+        eyebrow: "ARCHITECTURE GUIDE",
+        title: "Korporativ portalni ishga tushirish reglamenti",
+        intro:
+          "Kontent, media fayllar va ko'p tilli sahifalarni prodakshnga chiqarishdan oldin tayyorlash standarti.",
+        sec1_title: "01. Sahifa tuzilmasini yig'ish",
+        sec1_body:
+          "Katalogdan asosiy seksiyalarni tanlang, Desktop 1280px, Tablet 768px va Mobile 390px uchun to'rni sozlang.",
+        sec2_title: "02. RU / UZ lokalizatsiya",
+        sec2_body:
+          "Rus tilidagi asl matnni kiriting va AI-modul orqali o'zbek lotin alifbosiga tarjima qilib, atamalarni tekshiring.",
+        sec3_title: "03. Eksport va joylashtirish",
+        sec3_body:
+          "Mustaqil ZIP arxivini yuklab oling: rasmlar avtomatik WebP formatiga o'tkaziladi, @media qoidalari bitta styles.css faylida yig'iladi.",
+        toc_title: "USHBU SAHIFADA",
+        toc_one: "01. Sahifa tuzilmasi",
+        toc_two: "02. RU / UZ lokalizatsiya",
+        toc_three: "03. Eksport va deploy",
+        toc_four: "04. SLA chek-list",
+        meta_label: "YANGILANDI",
+        meta_val: "DEC 2026 // v2.4",
+      },
+    },
+    createdAt: "2026-12-26T08:55:00.000Z",
+  },
+  {
+    id: "ntui-tab-indicator",
+    name: "Tab Indicator Panel",
+    category: "features",
+    sourceUrl: "https://namethatui.com/",
+    domain: "namethatui.com",
+    html: `<div class="bg-zinc-950 text-white p-10 border border-zinc-800"><div class="max-w-5xl mx-auto flex flex-col gap-6"><div class="flex flex-col gap-2"><span class="font-mono text-xs uppercase tracking-widest text-blue-400" data-field="eyebrow">WORKFLOW MODULES</span><h2 class="text-3xl font-bold tracking-tight" data-field="headline">Три слоя управления проектом в одном интерфейсе</h2></div><div class="flex flex-wrap items-center gap-6 border-b border-zinc-800 text-sm"><span class="pb-3 border-b-2 border-blue-600 text-white font-semibold" data-field="tab_one">Конструктор вёрстки</span><span class="pb-3 text-zinc-400 font-medium" data-field="tab_two">Медиабиблиотека WebP</span><span class="pb-3 text-zinc-400 font-medium" data-field="tab_three">API-импорт и экспорт</span></div><div class="grid grid-cols-1 md:grid-cols-3 gap-4"><div class="p-5 bg-zinc-900 border border-zinc-800 rounded-xl flex flex-col gap-2"><span class="font-mono text-xs text-blue-400" data-field="c1_tag">LAYOUT // 01</span><h3 class="text-base font-semibold text-white" data-field="c1_title">Адаптивные ползунки</h3><p class="text-xs text-zinc-400 leading-relaxed" data-field="c1_desc">Раздельное хранение стилей для Desktop, Tablet и Mobile без перезаписи основной версии.</p></div><div class="p-5 bg-zinc-900 border border-zinc-800 rounded-xl flex flex-col gap-2"><span class="font-mono text-xs text-emerald-400" data-field="c2_tag">OVERLAY // 02</span><h3 class="text-base font-semibold text-white" data-field="c2_title">Box-Model индикатор</h3><p class="text-xs text-zinc-400 leading-relaxed" data-field="c2_desc">Визуальная разметка padding, margin и точного расстояния gap между соседними элементами.</p></div><div class="p-5 bg-zinc-900 border border-zinc-800 rounded-xl flex flex-col gap-2"><span class="font-mono text-xs text-amber-400" data-field="c3_tag">GRADIENT // 03</span><h3 class="text-base font-semibold text-white" data-field="c3_title">Редактор градиентов</h3><p class="text-xs text-zinc-400 leading-relaxed" data-field="c3_desc">Ручное переключение linear и radial режимов, угла наклона и контрольных точек цвета.</p></div></div></div></div>`,
+    designPrompt:
+      "NameThatUI Pattern: Tabs with Sliding/Bottom Indicator Bar. Horizontal underline tablist (`border-b-2`) mounted cleanly on a hairline divider, driving a balanced 3-column dark specification panel.",
+    fields: {
+      ru: {
+        eyebrow: "WORKFLOW MODULES",
+        headline: "Три слоя управления проектом в одном интерфейсе",
+        tab_one: "Конструктор вёрстки",
+        tab_two: "Медиабиблиотека WebP",
+        tab_three: "API-импорт и экспорт",
+        c1_tag: "LAYOUT // 01",
+        c1_title: "Адаптивные ползунки",
+        c1_desc:
+          "Раздельное хранение стилей для Desktop, Tablet и Mobile без перезаписи основной версии.",
+        c2_tag: "OVERLAY // 02",
+        c2_title: "Box-Model индикатор",
+        c2_desc:
+          "Визуальная разметка padding, margin и точного расстояния gap между соседними элементами.",
+        c3_tag: "GRADIENT // 03",
+        c3_title: "Редактор градиентов",
+        c3_desc:
+          "Ручное переключение linear и radial режимов, угла наклона и контрольных точек цвета.",
+      },
+      uz: {
+        eyebrow: "WORKFLOW MODULES",
+        headline: "Bitta interfeysda loyihani boshqarishning uch qatlami",
+        tab_one: "Verstka konstruktori",
+        tab_two: "WebP media kutubxona",
+        tab_three: "API import va eksport",
+        c1_tag: "LAYOUT // 01",
+        c1_title: "Moslashuvchan slayderlar",
+        c1_desc:
+          "Desktop, Tablet va Mobile stillarini asosiy versiyani buzmasdan alohida saqlash.",
+        c2_tag: "OVERLAY // 02",
+        c2_title: "Box-Model ko'rsatkichi",
+        c2_desc:
+          "Padding, margin va elementlar orasidagi aniq gap masofasining vizual ko'rinishi.",
+        c3_tag: "GRADIENT // 03",
+        c3_title: "Gradient muharriri",
+        c3_desc:
+          "Linear va radial rejimlari, burchak hamda rang nuqtalarini qo'lda boshqarish.",
+      },
+    },
+    createdAt: "2026-12-26T08:50:00.000Z",
+  },
+  {
+    id: "ntui-choice-cards",
+    name: "Choice Cards Selector",
+    category: "pricing",
+    sourceUrl: "https://namethatui.com/",
+    domain: "namethatui.com",
+    html: `<div class="bg-zinc-50 text-zinc-900 p-10 border border-zinc-200"><div class="max-w-5xl mx-auto flex flex-col gap-6"><div class="flex flex-col gap-2 text-center max-w-2xl mx-auto"><span class="font-mono text-xs uppercase tracking-widest text-blue-600 font-semibold" data-field="eyebrow">SELECT PLAN</span><h2 class="text-3xl font-bold tracking-tight text-zinc-950" data-field="headline">Выберите конфигурацию под задачу вашей команды</h2></div><div class="grid grid-cols-1 md:grid-cols-3 gap-4"><div class="p-6 bg-white border border-zinc-200 rounded-xl flex flex-col justify-between gap-5"><div class="flex flex-col gap-3"><div class="flex items-center justify-between"><span class="font-mono text-xs uppercase text-zinc-500" data-field="p1_name">START</span><span class="w-4 h-4 rounded-full border-2 border-zinc-300"></span></div><div class="font-mono text-2xl font-bold text-zinc-950" data-field="p1_price">490 000 UZS</div><p class="text-xs text-zinc-600 leading-relaxed" data-field="p1_desc">Для одного лендинга, до 5 страниц, загрузка WebP и автономный ZIP.</p></div><span class="text-xs font-mono text-zinc-500 pt-3 border-t border-zinc-100" data-field="p1_meta">До 2 редакторов</span></div><div class="p-6 bg-white border-2 border-blue-600 rounded-xl shadow-md flex flex-col justify-between gap-5"><div class="flex flex-col gap-3"><div class="flex items-center justify-between"><span class="font-mono text-xs uppercase text-blue-600 font-semibold" data-field="p2_name">BUSINESS // SELECTED</span><span class="w-4 h-4 rounded-full border-4 border-blue-600 bg-white"></span></div><div class="font-mono text-2xl font-bold text-zinc-950" data-field="p2_price">1 290 000 UZS</div><p class="text-xs text-zinc-600 leading-relaxed" data-field="p2_desc">Неограниченные страницы, Мини-CMS RU/UZ, импорт блоков из Chrome и ИИ-перевод.</p></div><span class="text-xs font-mono text-blue-600 font-semibold pt-3 border-t border-blue-100" data-field="p2_meta">До 10 редакторов + SLA</span></div><div class="p-6 bg-white border border-zinc-200 rounded-xl flex flex-col justify-between gap-5"><div class="flex flex-col gap-3"><div class="flex items-center justify-between"><span class="font-mono text-xs uppercase text-zinc-500" data-field="p3_name">ENTERPRISE</span><span class="w-4 h-4 rounded-full border-2 border-zinc-300"></span></div><div class="font-mono text-2xl font-bold text-zinc-950" data-field="p3_price">3 450 000 UZS</div><p class="text-xs text-zinc-600 leading-relaxed" data-field="p3_desc">Выделенный инстанс в TAS-IX, SSO, аудит-логи и приоритетная инженерная линия.</p></div><span class="text-xs font-mono text-zinc-500 pt-3 border-t border-zinc-100" data-field="p3_meta">Безлимитные команды</span></div></div><div class="flex justify-center pt-1"><a href="#checkout" class="px-6 py-3 bg-blue-600 text-white text-sm font-semibold rounded-md" data-field="cta">Продолжить с выбранным тарифом</a></div></div></div>`,
+    designPrompt:
+      "NameThatUI Pattern: Choice Cards (Radio Card Selector). Three equal-height selectable cards with explicit circular radio indicators; the active option uses a 2px cobalt border and thick inner ring to signal selection clearly.",
+    fields: {
+      ru: {
+        eyebrow: "SELECT PLAN",
+        headline: "Выберите конфигурацию под задачу вашей команды",
+        p1_name: "START",
+        p1_price: "490 000 UZS",
+        p1_desc:
+          "Для одного лендинга, до 5 страниц, загрузка WebP и автономный ZIP.",
+        p1_meta: "До 2 редакторов",
+        p2_name: "BUSINESS // SELECTED",
+        p2_price: "1 290 000 UZS",
+        p2_desc:
+          "Неограниченные страницы, Мини-CMS RU/UZ, импорт блоков из Chrome и ИИ-перевод.",
+        p2_meta: "До 10 редакторов + SLA",
+        p3_name: "ENTERPRISE",
+        p3_price: "3 450 000 UZS",
+        p3_desc:
+          "Выделенный инстанс в TAS-IX, SSO, аудит-логи и приоритетная инженерная линия.",
+        p3_meta: "Безлимитные команды",
+        cta: "Продолжить с выбранным тарифом",
+      },
+      uz: {
+        eyebrow: "SELECT PLAN",
+        headline: "Jamoangiz vazifasiga mos konfiguratsiyani tanlang",
+        p1_name: "START",
+        p1_price: "490 000 UZS",
+        p1_desc:
+          "Bitta lending, 5 tagacha sahifa, WebP yuklash va mustaqil ZIP.",
+        p1_meta: "2 tagacha muharrir",
+        p2_name: "BUSINESS // SELECTED",
+        p2_price: "1 290 000 UZS",
+        p2_desc:
+          "Cheksiz sahifalar, RU/UZ Mini-CMS, Chrome blok importi va AI tarjima.",
+        p2_meta: "10 tagacha muharrir + SLA",
+        p3_name: "ENTERPRISE",
+        p3_price: "3 450 000 UZS",
+        p3_desc:
+          "TAS-IX hududida alohida server, SSO, audit-loglar va ustuvor yordam.",
+        p3_meta: "Cheksiz jamoalar",
+        cta: "Tanlangan tarif bilan davom etish",
+      },
+    },
+    createdAt: "2026-12-26T08:45:00.000Z",
+  },
+  {
+    id: "ntui-auth-otp",
+    name: "Sign-In & OTP Verification",
+    category: "cta",
+    sourceUrl: "https://namethatui.com/",
+    domain: "namethatui.com",
+    html: `<div class="bg-zinc-950 text-white p-10 border border-zinc-800"><div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-center"><div class="flex flex-col gap-5"><span class="font-mono text-xs uppercase tracking-widest text-blue-400" data-field="eyebrow">ACCESS & SECURITY</span><h2 class="text-3xl md:text-4xl font-bold tracking-tight leading-tight" data-field="headline">Двухфакторный вход для редакторов и контент-команд</h2><p class="text-sm text-zinc-400 leading-relaxed" data-field="desc">Подтверждение действий одноразовым 6-значным кодом защищает публикации, медиабиблиотеку и ключи интеграции с Chrome-расширением.</p><div class="grid grid-cols-2 gap-3 pt-2"><div class="p-4 bg-zinc-900 border border-zinc-800 rounded-lg"><div class="font-mono text-xl font-bold text-white" data-field="stat1_val">99.98%</div><div class="text-xs text-zinc-500 mt-1" data-field="stat1_lbl">Доставляемость OTP</div></div><div class="p-4 bg-zinc-900 border border-zinc-800 rounded-lg"><div class="font-mono text-xl font-bold text-white" data-field="stat2_val">&lt; 4 сек</div><div class="text-xs text-zinc-500 mt-1" data-field="stat2_lbl">Время доставки кода</div></div></div></div><div class="p-7 bg-white text-zinc-900 border border-zinc-200 rounded-2xl shadow-xl flex flex-col gap-5"><div class="flex flex-col gap-1"><span class="font-mono text-xs uppercase tracking-widest text-zinc-400" data-field="card_tag">STEP 02 // VERIFY</span><h3 class="text-xl font-bold text-zinc-950" data-field="card_title">Введите одноразовый код</h3><p class="text-xs text-zinc-500" data-field="card_sub">Мы отправили 6-значный код на corporate@domain.uz</p></div><div class="grid grid-cols-6 gap-2"><div class="h-12 border-2 border-blue-600 rounded-lg flex items-center justify-center font-mono text-lg font-bold text-zinc-950 bg-blue-50">4</div><div class="h-12 border border-zinc-300 rounded-lg flex items-center justify-center font-mono text-lg font-bold text-zinc-950">8</div><div class="h-12 border border-zinc-300 rounded-lg flex items-center justify-center font-mono text-lg font-bold text-zinc-950">2</div><div class="h-12 border border-zinc-300 rounded-lg flex items-center justify-center font-mono text-lg font-bold text-zinc-400">-</div><div class="h-12 border border-zinc-300 rounded-lg flex items-center justify-center font-mono text-lg font-bold text-zinc-400">-</div><div class="h-12 border border-zinc-300 rounded-lg flex items-center justify-center font-mono text-lg font-bold text-zinc-400">-</div></div><a href="#verify" class="w-full py-3 bg-zinc-950 text-white text-sm font-semibold rounded-lg text-center" data-field="card_cta">Подтвердить и войти</a><div class="text-xs text-zinc-500 text-center" data-field="card_hint">Повторная отправка доступна через 00:42</div></div></div></div>`,
+    designPrompt:
+      "NameThatUI Pattern: One-Time Code (OTP) / Input Slots inside a crisp Sign-in card. Split dark editorial context with tabular security metrics on the left and a high-contrast light verification card on the right.",
+    fields: {
+      ru: {
+        eyebrow: "ACCESS & SECURITY",
+        headline: "Двухфакторный вход для редакторов и контент-команд",
+        desc: "Подтверждение действий одноразовым 6-значным кодом защищает публикации, медиабиблиотеку и ключи интеграции с Chrome-расширением.",
+        stat1_val: "99.98%",
+        stat1_lbl: "Доставляемость OTP",
+        stat2_val: "< 4 сек",
+        stat2_lbl: "Время доставки кода",
+        card_tag: "STEP 02 // VERIFY",
+        card_title: "Введите одноразовый код",
+        card_sub: "Мы отправили 6-значный код на corporate@domain.uz",
+        card_cta: "Подтвердить и войти",
+        card_hint: "Повторная отправка доступна через 00:42",
+      },
+      uz: {
+        eyebrow: "ACCESS & SECURITY",
+        headline: "Muharrirlar va kontent-jamoalar uchun ikki bosqichli kirish",
+        desc: "Bir martalik 6 xonali kod nashrlar, media kutubxona va Chrome kengaytmasi kalitlarini himoya qiladi.",
+        stat1_val: "99.98%",
+        stat1_lbl: "OTP yetkazib berish",
+        stat2_val: "< 4 s",
+        stat2_lbl: "Kod kelish vaqti",
+        card_tag: "STEP 02 // VERIFY",
+        card_title: "Bir martalik kodni kiriting",
+        card_sub: "6 xonali kod corporate@domain.uz manziliga yuborildi",
+        card_cta: "Tasdiqlash va kirish",
+        card_hint: "Qayta yuborish 00:42 dan keyin mavjud",
+      },
+    },
+    createdAt: "2026-12-26T08:40:00.000Z",
+  },
+  {
+    id: "ntui-card-anatomy",
+    name: "Card Anatomy Grid",
+    category: "features",
+    sourceUrl: "https://namethatui.com/",
+    domain: "namethatui.com",
+    html: `<div class="bg-white text-zinc-900 p-10 border border-zinc-200"><div class="max-w-5xl mx-auto flex flex-col gap-7"><div class="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-5"><div class="flex flex-col gap-1.5"><span class="font-mono text-xs uppercase tracking-widest text-blue-600 font-semibold" data-field="eyebrow">CARD ANATOMY</span><h2 class="text-3xl font-bold tracking-tight text-zinc-950" data-field="headline">Структурированные карточки с единым ритмом</h2></div><span class="font-mono text-xs text-zinc-500" data-field="badge">HEADER / BODY / FOOTER</span></div><div class="grid grid-cols-1 md:grid-cols-3 gap-5"><div class="bg-zinc-50 border border-zinc-200 rounded-xl flex flex-col justify-between overflow-hidden"><div class="p-5 flex flex-col gap-2"><span class="font-mono text-xs text-zinc-500 uppercase" data-field="c1_kicker">MODULE 01</span><h3 class="text-base font-bold text-zinc-950" data-field="c1_title">Чёткий заголовок</h3><p class="text-xs text-zinc-600 leading-relaxed" data-field="c1_body">Единая иерархия отступа между бейджем, заголовком и основным описанием упрощает сканирование сетки.</p></div><div class="px-5 py-3 bg-white border-t border-zinc-200 flex items-center justify-between text-xs"><span class="font-mono text-zinc-500" data-field="c1_meta">SLA 99.9%</span><a href="#m1" class="text-blue-600 font-semibold" data-field="c1_link">Подробнее</a></div></div><div class="bg-zinc-50 border border-zinc-200 rounded-xl flex flex-col justify-between overflow-hidden"><div class="p-5 flex flex-col gap-2"><span class="font-mono text-xs text-zinc-500 uppercase" data-field="c2_kicker">MODULE 02</span><h3 class="text-base font-bold text-zinc-950" data-field="c2_title">Равная высота рядов</h3><p class="text-xs text-zinc-600 leading-relaxed" data-field="c2_body">Футер каждой карточки прижат к нижней границе контейнера независимо от длины текста в описании.</p></div><div class="px-5 py-3 bg-white border-t border-zinc-200 flex items-center justify-between text-xs"><span class="font-mono text-zinc-500" data-field="c2_meta">120+ BLOCKS</span><a href="#m2" class="text-blue-600 font-semibold" data-field="c2_link">Открыть</a></div></div><div class="bg-zinc-50 border border-zinc-200 rounded-xl flex flex-col justify-between overflow-hidden"><div class="p-5 flex flex-col gap-2"><span class="font-mono text-xs text-zinc-500 uppercase" data-field="c3_kicker">MODULE 03</span><h3 class="text-base font-bold text-zinc-950" data-field="c3_title">Выделенное действие</h3><p class="text-xs text-zinc-600 leading-relaxed" data-field="c3_body">Нижняя панель разделена тонкой линией, отделяя технические метаданные от целевой ссылки.</p></div><div class="px-5 py-3 bg-white border-t border-zinc-200 flex items-center justify-between text-xs"><span class="font-mono text-zinc-500" data-field="c3_meta">RU / UZ</span><a href="#m3" class="text-blue-600 font-semibold" data-field="c3_link">Перейти</a></div></div></div></div></div>`,
+    designPrompt:
+      "NameThatUI Pattern: Card Anatomy (Header / Content / Footer slots). Equal-height flex-col cards with crisp border-t footers pinned to the bottom edge so metadata and CTAs align on a single horizontal baseline.",
+    fields: {
+      ru: {
+        eyebrow: "CARD ANATOMY",
+        headline: "Структурированные карточки с единым ритмом",
+        badge: "HEADER / BODY / FOOTER",
+        c1_kicker: "MODULE 01",
+        c1_title: "Чёткий заголовок",
+        c1_body:
+          "Единая иерархия отступа между бейджем, заголовком и основным описанием упрощает сканирование сетки.",
+        c1_meta: "SLA 99.9%",
+        c1_link: "Подробнее",
+        c2_kicker: "MODULE 02",
+        c2_title: "Равная высота рядов",
+        c2_body:
+          "Футер каждой карточки прижат к нижней границе контейнера независимо от длины текста в описании.",
+        c2_meta: "120+ BLOCKS",
+        c2_link: "Открыть",
+        c3_kicker: "MODULE 03",
+        c3_title: "Выделенное действие",
+        c3_body:
+          "Нижняя панель разделена тонкой линией, отделяя технические метаданные от целевой ссылки.",
+        c3_meta: "RU / UZ",
+        c3_link: "Перейти",
+      },
+      uz: {
+        eyebrow: "CARD ANATOMY",
+        headline: "Yagona ritmdagi tuzilgan kartochkalar",
+        badge: "HEADER / BODY / FOOTER",
+        c1_kicker: "MODULE 01",
+        c1_title: "Aniq sarlavha",
+        c1_body:
+          "Beydj, sarlavha va tavsif orasidagi bir xil masofa to'rni tez ko'zdan kechirishga yordam beradi.",
+        c1_meta: "SLA 99.9%",
+        c1_link: "Batafsil",
+        c2_kicker: "MODULE 02",
+        c2_title: "Qatorlar teng balandligi",
+        c2_body:
+          "Har bir kartochkaning quyi qismi tavsif uzunligidan qat'i nazar pastki chegaraga tekislanadi.",
+        c2_meta: "120+ BLOCKS",
+        c2_link: "Ochish",
+        c3_kicker: "MODULE 03",
+        c3_title: "Ajratilgan harakat",
+        c3_body:
+          "Quyi panel yupqa chiziq bilan ajratilib, texnik metama'lumotlarni asosiy havoladan farqlaydi.",
+        c3_meta: "RU / UZ",
+        c3_link: "O'tish",
+      },
+    },
+    createdAt: "2026-12-26T08:35:00.000Z",
+  },
+  {
+    id: "ntui-neobrutalism-hero",
+    name: "Neobrutalism Vibe Hero",
+    category: "hero",
+    sourceUrl: "https://namethatui.com/",
+    domain: "namethatui.com",
+    html: `<div class="bg-amber-50 text-black p-10 border-2 border-black"><div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-[1.2fr_0.8fr] gap-8 items-center"><div class="flex flex-col gap-5"><span class="inline-block w-fit px-3 py-1 bg-yellow-300 border-2 border-black shadow-[4px_4px_0_#000000] font-mono text-xs font-bold uppercase tracking-wider" data-field="eyebrow">NAME THAT VIBE // NEOBRUTALISM</span><h2 class="text-4xl md:text-5xl font-black tracking-tight leading-tight text-black" data-field="headline">Смелые интерфейсы без размытых теней и лишнего шума</h2><p class="text-base font-medium text-zinc-900 leading-relaxed max-w-xl" data-field="subheadline">Жёсткие рамки 2px, чистые контрастные цвета и выразительная типографика для промо-сайтов, медиа-проектов и цифровых продуктов.</p><div class="flex flex-wrap gap-3 pt-1"><a href="#launch" class="px-6 py-3 bg-blue-600 text-white font-bold text-sm border-2 border-black shadow-[4px_4px_0_#000000]" data-field="primary_cta">Запустить проект</a><a href="#catalog" class="px-6 py-3 bg-white text-black font-bold text-sm border-2 border-black shadow-[4px_4px_0_#000000]" data-field="secondary_cta">Все шаблоны</a></div></div><div class="p-6 bg-white border-2 border-black shadow-[6px_6px_0_#000000] flex flex-col gap-4"><div class="flex items-center justify-between border-b-2 border-black pb-3"><span class="font-mono text-xs font-bold uppercase" data-field="card_title">DROP METRICS</span><span class="px-2 py-0.5 bg-lime-300 border-2 border-black font-mono text-xs font-bold">LIVE</span></div><div class="p-4 bg-amber-100 border-2 border-black"><div class="font-mono text-xs font-bold text-zinc-800" data-field="m1_label">КОНВЕРСИЯ ЛЕНДИНГА</div><div class="font-mono text-3xl font-black text-black mt-1" data-field="m1_val">+41.2%</div></div><div class="grid grid-cols-2 gap-3"><div class="p-3 bg-sky-200 border-2 border-black"><div class="font-mono text-xs font-bold">STYLE</div><div class="font-mono text-sm font-black mt-0.5" data-field="m2_val">RAW 2PX</div></div><div class="p-3 bg-rose-200 border-2 border-black"><div class="font-mono text-xs font-bold">SHADOW</div><div class="font-mono text-sm font-black mt-0.5" data-field="m3_val">OFFSET 6PX</div></div></div></div></div></div>`,
+    designPrompt:
+      "NameThatUI — Name That Vibe: Neobrutalism. Warm cream surface (`#fffbeb`), thick 2px solid black outlines, hard zero-blur offset box shadows (`6px 6px 0 #000`), punchy flat accent blocks, high-contrast bold display typography.",
+    fields: {
+      ru: {
+        eyebrow: "NAME THAT VIBE // NEOBRUTALISM",
+        headline: "Смелые интерфейсы без размытых теней и лишнего шума",
+        subheadline:
+          "Жёсткие рамки 2px, чистые контрастные цвета и выразительная типографика для промо-сайтов, медиа-проектов и цифровых продуктов.",
+        primary_cta: "Запустить проект",
+        secondary_cta: "Все шаблоны",
+        card_title: "DROP METRICS",
+        m1_label: "КОНВЕРСИЯ ЛЕНДИНГА",
+        m1_val: "+41.2%",
+        m2_val: "RAW 2PX",
+        m3_val: "OFFSET 6PX",
+      },
+      uz: {
+        eyebrow: "NAME THAT VIBE // NEOBRUTALISM",
+        headline: "Xira soyalarsiz va ortiqcha shovqinsiz jasur interfeyslar",
+        subheadline:
+          "Qalin 2px chegaralar, sof kontrast ranglar va ifodali tipografika promo-saytlar hamda raqamli mahsulotlar uchun.",
+        primary_cta: "Loyihani boshlash",
+        secondary_cta: "Barcha shablonlar",
+        card_title: "DROP METRICS",
+        m1_label: "LENDING KONVERSIYASI",
+        m1_val: "+41.2%",
+        m2_val: "RAW 2PX",
+        m3_val: "OFFSET 6PX",
+      },
+    },
+    createdAt: "2026-12-26T08:30:00.000Z",
+  },
+  {
+    id: "ntui-glassmorphism-showcase",
+    name: "Glassmorphism Vibe Showcase",
+    category: "hero",
+    sourceUrl: "https://namethatui.com/",
+    domain: "namethatui.com",
+    html: `<div class="bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 text-white p-12 border border-slate-800"><div class="max-w-5xl mx-auto flex flex-col gap-8"><div class="max-w-2xl flex flex-col gap-4"><span class="inline-block w-fit px-3.5 py-1 bg-white/10 backdrop-blur-md border border-white/20 rounded-full font-mono text-xs uppercase tracking-widest text-sky-300" data-field="eyebrow">NAME THAT VIBE // GLASSMORPHISM</span><h2 class="text-4xl font-bold tracking-tight leading-tight text-white" data-field="headline">Многослойные матовые панели поверх глубокого градиента</h2><p class="text-sm md:text-base text-slate-300 leading-relaxed" data-field="subheadline">Полупрозрачные поверхности с аккуратным размытием фона, тонкой световой кромкой и высокой читаемостью контента.</p><div class="flex flex-wrap gap-3 pt-1"><a href="#explore" class="px-5 py-2.5 bg-white text-slate-950 text-sm font-semibold rounded-lg" data-field="primary_cta">Открыть витрину</a><a href="#specs" class="px-5 py-2.5 bg-white/10 backdrop-blur-md border border-white/20 text-white text-sm font-medium rounded-lg" data-field="secondary_cta">Спецификация</a></div></div><div class="grid grid-cols-1 md:grid-cols-3 gap-4"><div class="p-5 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl flex flex-col gap-2"><span class="font-mono text-xs text-sky-300" data-field="g1_tag">LAYER // BLUR 12PX</span><h3 class="text-base font-semibold text-white" data-field="g1_title">Чистая глубина</h3><p class="text-xs text-slate-300 leading-relaxed" data-field="g1_desc">Разделение фонового градиента и карточек без тяжёлых тёмных теней.</p></div><div class="p-5 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl flex flex-col gap-2"><span class="font-mono text-xs text-sky-300" data-field="g2_tag">EDGE // 1PX WHITE/20</span><h3 class="text-base font-semibold text-white" data-field="g2_title">Световая кромка</h3><p class="text-xs text-slate-300 leading-relaxed" data-field="g2_desc">Деликатная полупрозрачная граница удерживает форму каждой секции на тёмном холсте.</p></div><div class="p-5 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl flex flex-col gap-2"><span class="font-mono text-xs text-sky-300" data-field="g3_tag">EXPORT // READY</span><h3 class="text-base font-semibold text-white" data-field="g3_title">Совместимо с ZIP</h3><p class="text-xs text-slate-300 leading-relaxed" data-field="g3_desc">Все классы backdrop-blur и прозрачности компилируются локально без CDN.</p></div></div></div></div>`,
+    designPrompt:
+      "NameThatUI — Name That Vibe: Glassmorphism. Deep slate-to-cobalt gradient canvas layered with frosted translucent cards (`bg-white/10`, `backdrop-blur-md`, `border-white/20`) preserving crisp legibility across RU/UZ copy.",
+    fields: {
+      ru: {
+        eyebrow: "NAME THAT VIBE // GLASSMORPHISM",
+        headline: "Многослойные матовые панели поверх глубокого градиента",
+        subheadline:
+          "Полупрозрачные поверхности с аккуратным размытием фона, тонкой световой кромкой и высокой читаемостью контента.",
+        primary_cta: "Открыть витрину",
+        secondary_cta: "Спецификация",
+        g1_tag: "LAYER // BLUR 12PX",
+        g1_title: "Чистая глубина",
+        g1_desc:
+          "Разделение фонового градиента и карточек без тяжёлых тёмных теней.",
+        g2_tag: "EDGE // 1PX WHITE/20",
+        g2_title: "Световая кромка",
+        g2_desc:
+          "Деликатная полупрозрачная граница удерживает форму каждой секции на тёмном холсте.",
+        g3_tag: "EXPORT // READY",
+        g3_title: "Совместимо с ZIP",
+        g3_desc:
+          "Все классы backdrop-blur и прозрачности компилируются локально без CDN.",
+      },
+      uz: {
+        eyebrow: "NAME THAT VIBE // GLASSMORPHISM",
+        headline: "Chuqur gradient ustidagi ko'p qatlamli shisha panellar",
+        subheadline:
+          "Orqa fonni yumshoq xiralashtiruvchi yarim shaffof yuzalar, ingichka yorug' hoshiya va yuqori o'qilish.",
+        primary_cta: "Vitrina ochish",
+        secondary_cta: "Spetsifikatsiya",
+        g1_tag: "LAYER // BLUR 12PX",
+        g1_title: "Sof chuqurlik",
+        g1_desc:
+          "Og'ir soyalarsiz fon gradienti va kartochkalar qatlamini aniq ajratish.",
+        g2_tag: "EDGE // 1PX WHITE/20",
+        g2_title: "Yorug' chegara",
+        g2_desc:
+          "Nozik yarim shaffof hoshiya qorong'i fonda har bir seksiya shaklini ushlab turadi.",
+        g3_tag: "EXPORT // READY",
+        g3_title: "ZIP eksportga tayyor",
+        g3_desc:
+          "Barcha backdrop-blur va shaffoflik klasslari CDN siz lokal kompilyatsiya qilinadi.",
+      },
+    },
+    createdAt: "2026-12-26T08:25:00.000Z",
+  },
+];

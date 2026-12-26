@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { STUDIO_I18N } from "@/lib/i18n-studio";
 import { COMPONENTS_21ST_BLUEPRINTS } from "@/lib/components-21st";
+import { COMPONENTS_NAMETHATUI_BLUEPRINTS } from "@/lib/components-namethatui";
 import { OPEN_UI_CUSTOM_BLUEPRINTS } from "@/lib/open-ui-catalog";
 import { generateProjectCss } from "@/lib/style-generator";
 import { useProjectStore } from "@/store/useProjectStore";
@@ -282,6 +283,7 @@ export function CanvasViewport({
       const found =
         customBlocks.find((b) => b.id === chromeId) ??
         COMPONENTS_21ST_BLUEPRINTS.find((b) => b.id === chromeId) ??
+        COMPONENTS_NAMETHATUI_BLUEPRINTS.find((b) => b.id === chromeId) ??
         OPEN_UI_CUSTOM_BLUEPRINTS.find((b) => b.id === chromeId) ??
         draggingChromeBlock;
       if (found) {

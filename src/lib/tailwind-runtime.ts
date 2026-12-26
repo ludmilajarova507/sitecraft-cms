@@ -486,6 +486,10 @@ function compileUtilityDeclarations(rawUtil: string): { decls: string; childSele
   if (util === "border-b") return { decls: "border-bottom-width: 1px; border-bottom-style: solid;" };
   if (util === "border-l") return { decls: "border-left-width: 1px; border-left-style: solid;" };
   if (util === "border-r") return { decls: "border-right-width: 1px; border-right-style: solid;" };
+  if (util === "border-t-2") return { decls: "border-top-width: 2px; border-top-style: solid;" };
+  if (util === "border-b-2") return { decls: "border-bottom-width: 2px; border-bottom-style: solid;" };
+  if (util === "border-l-2") return { decls: "border-left-width: 2px; border-left-style: solid;" };
+  if (util === "border-r-2") return { decls: "border-right-width: 2px; border-right-style: solid;" };
   if (util.startsWith("border-")) {
     const c = resolveColor(util.slice(7));
     if (c) return { decls: `border-color: ${c};` };
@@ -506,6 +510,9 @@ function compileUtilityDeclarations(rawUtil: string): { decls: string; childSele
   if (util.startsWith("shadow-")) {
     const rest = util.slice(7);
     if (SHADOW_SCALE[rest]) return { decls: `box-shadow: ${SHADOW_SCALE[rest]};` };
+    if (rest.startsWith("[") && rest.endsWith("]")) {
+      return { decls: `box-shadow: ${rest.slice(1, -1).replaceAll("_", " ")};` };
+    }
   }
 
   // Opacity

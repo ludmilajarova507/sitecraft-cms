@@ -22,6 +22,7 @@ import {
 import { requestAiTranslation } from "@/lib/ai-translate-client";
 import { BLOCK_PRESET_LIST } from "@/lib/block-presets";
 import { COMPONENTS_21ST_BLUEPRINTS } from "@/lib/components-21st";
+import { COMPONENTS_NAMETHATUI_BLUEPRINTS } from "@/lib/components-namethatui";
 import { applyDataFieldsToHtml } from "@/lib/html-sanitizer";
 import { STUDIO_I18N } from "@/lib/i18n-studio";
 import { OPEN_UI_CUSTOM_BLUEPRINTS } from "@/lib/open-ui-catalog";
@@ -365,7 +366,9 @@ export function LeftSidebar({
   const [editCatRu, setEditCatRu] = useState("");
   const [editCatUz, setEditCatUz] = useState("");
   const [blocksView, setBlocksView] = useState<"preview" | "compact">("preview");
-  const [catalogSource, setCatalogSource] = useState<"all" | "chrome" | "21st" | "openui">("all");
+  const [catalogSource, setCatalogSource] = useState<
+    "all" | "chrome" | "21st" | "namethatui" | "openui"
+  >("all");
 
   const t = STUDIO_I18N[uiLocale];
   const activePage = project.pages.find((p) => p.id === project.activePageId);
@@ -800,7 +803,7 @@ export function LeftSidebar({
           <div className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2">
             <span className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] flex items-center gap-1.5 truncate">
               <Puzzle className="w-3.5 h-3.5 text-[#2563EB] shrink-0" strokeWidth={1.5} />
-              {uiLocale === "ru" ? "Chrome / 21st.dev / Open UI" : "Chrome / 21st.dev / Open UI"}
+              Chrome / 21st / NameUI / OpenUI
             </span>
             <button
               type="button"
@@ -817,12 +820,13 @@ export function LeftSidebar({
           </div>
 
           {/* Source filter tabs */}
-          <div className="grid grid-cols-4 border-b border-[#23252A] bg-[#0D0E12]">
+          <div className="grid grid-cols-5 border-b border-[#23252A] bg-[#0D0E12]">
             {(
               [
                 { id: "all", label: uiLocale === "ru" ? "Все" : "Barch" },
                 { id: "chrome", label: "Chrome" },
                 { id: "21st", label: "21st" },
+                { id: "namethatui", label: "NameUI" },
                 { id: "openui", label: "OpenUI" },
               ] as const
             ).map((f) => (
@@ -831,7 +835,7 @@ export function LeftSidebar({
                 type="button"
                 data-testid={`catalog-filter-${f.id}`}
                 onClick={() => setCatalogSource(f.id)}
-                className={`h-[26px] font-mono-tech text-[9px] uppercase border-r last:border-r-0 border-[#23252A] cursor-pointer ${
+                className={`h-[26px] font-mono-tech text-[8px] uppercase border-r last:border-r-0 border-[#23252A] cursor-pointer ${
                   catalogSource === f.id
                     ? "bg-[#2563EB]/20 text-[#F1F3F5] shadow-[inset_0_-2px_0_#2563EB]"
                     : "text-[#656D79] hover:text-[#E5E7EB]"
@@ -857,8 +861,8 @@ export function LeftSidebar({
               {customBlocks.length === 0 ? (
                 <div className="p-3 border-b border-[#23252A] text-[10px] text-[#98A0AC] leading-relaxed">
                   {uiLocale === "ru"
-                    ? "Импортированных блоков из Chrome пока нет. Ниже доступны готовые компоненты 21st.dev и Open UI."
-                    : "Hali Chrome bloklari yo'q. Quyida 21st.dev va Open UI tayyor komponentlari mavjud."}
+                    ? "Импортированных блоков из Chrome пока нет. Ниже доступны готовые компоненты 21st.dev, NameThatUI и Open UI."
+                    : "Hali Chrome bloklari yo'q. Quyida 21st.dev, NameThatUI va Open UI tayyor komponentlari mavjud."}
                 </div>
               ) : (
                 <div className="flex flex-col">
@@ -997,6 +1001,84 @@ export function LeftSidebar({
                               kind: "catalog",
                               block,
                               sourceTag: "21ST.DEV",
+                            })
+                          }
+                          title={uiLocale === "ru" ? "Предпросмотр" : "Oldindan ko'rish"}
+                          className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#1B1E25] text-[#98A0AC] hover:text-[#F1F3F5] border-r border-[#23252A] flex items-center justify-center cursor-pointer"
+                        >
+                          <Eye className="w-3 h-3" strokeWidth={1.5} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenPromptDrawer(block)}
+                          title="Design Prompt"
+                          className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#1B1E25] text-[#98A0AC] hover:text-[#F1F3F5] flex items-center justify-center cursor-pointer"
+                        >
+                          <FileCode2 className="w-3 h-3" strokeWidth={1.5} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : null}
+
+          {/* NameThatUI Patterns & Name That Vibe Catalog */}
+          {catalogSource === "all" || catalogSource === "namethatui" ? (
+            <>
+              <div className="px-3 py-2 border-b border-[#23252A] bg-[#0D0E12] flex items-center justify-between gap-2">
+                <span className="font-mono-tech text-[9px] uppercase tracking-[0.08em] text-[#6EE7B7]">
+                  NameThatUI Patterns
+                </span>
+                <span className="font-mono-tech text-[9px] text-[#656D79]">
+                  {COMPONENTS_NAMETHATUI_BLUEPRINTS.length}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                {COMPONENTS_NAMETHATUI_BLUEPRINTS.map((block) => (
+                  <div
+                    key={block.id}
+                    draggable
+                    data-testid={`block-namethatui-${block.id}`}
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/sitecraft-chrome-id", block.id);
+                      e.dataTransfer.effectAllowed = "copy";
+                      onChromeDragStart(block);
+                    }}
+                    onDragEnd={onChromeDragEnd}
+                    className="border-b border-[#23252A] bg-[#111215] hover:bg-[#14161B] transition-colors flex flex-col cursor-grab active:cursor-grabbing"
+                  >
+                    <ChromeMiniPreview block={block} />
+                    <div className="p-2.5 flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono-tech text-[9px] px-1.5 py-0.5 bg-[#10B981]/15 border border-[#10B981]/40 text-[#6EE7B7] uppercase">
+                          NAMETHATUI
+                        </span>
+                        <span className="font-mono-tech text-[9px] text-[#656D79] uppercase truncate">
+                          {block.category}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-medium text-[#F1F3F5] truncate">
+                        {block.name}
+                      </div>
+                      <div className="grid grid-cols-[1fr_auto_auto] border border-[#23252A] mt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => addChromeBlock(block)}
+                          className="h-[24px] px-2 bg-[#2563EB]/15 hover:bg-[#2563EB] text-[#F1F3F5] text-[10px] font-medium flex items-center justify-center gap-1 border-r border-[#23252A] cursor-pointer transition-colors"
+                        >
+                          <Plus className="w-3 h-3" strokeWidth={2} />
+                          {uiLocale === "ru" ? "На холст" : "Qo'shish"}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`preview-namethatui-${block.id}`}
+                          onClick={() =>
+                            onOpenPreview({
+                              kind: "catalog",
+                              block,
+                              sourceTag: "NAMETHATUI",
                             })
                           }
                           title={uiLocale === "ru" ? "Предпросмотр" : "Oldindan ko'rish"}
