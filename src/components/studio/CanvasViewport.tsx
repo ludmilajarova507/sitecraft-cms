@@ -27,6 +27,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { STUDIO_I18N } from "@/lib/i18n-studio";
+import { OPEN_UI_CUSTOM_BLUEPRINTS } from "@/lib/open-ui-catalog";
 import { generateProjectCss } from "@/lib/style-generator";
 import { useProjectStore } from "@/store/useProjectStore";
 import type { BlockType, CustomChromeBlock, SiteBlock } from "@/types/project";
@@ -278,7 +279,9 @@ export function CanvasViewport({
       draggingChromeBlock?.id;
     if (chromeId) {
       const found =
-        customBlocks.find((b) => b.id === chromeId) ?? draggingChromeBlock;
+        customBlocks.find((b) => b.id === chromeId) ??
+        OPEN_UI_CUSTOM_BLUEPRINTS.find((b) => b.id === chromeId) ??
+        draggingChromeBlock;
       if (found) {
         e.preventDefault();
         addChromeBlock(found, dropIndex ?? allBlocks.length);

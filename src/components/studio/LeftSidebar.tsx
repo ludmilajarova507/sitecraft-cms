@@ -23,6 +23,7 @@ import { requestAiTranslation } from "@/lib/ai-translate-client";
 import { BLOCK_PRESET_LIST } from "@/lib/block-presets";
 import { applyDataFieldsToHtml } from "@/lib/html-sanitizer";
 import { STUDIO_I18N } from "@/lib/i18n-studio";
+import { OPEN_UI_CUSTOM_BLUEPRINTS } from "@/lib/open-ui-catalog";
 import { compileTailwindFromHtml } from "@/lib/tailwind-runtime";
 import { TEMPLATE_META } from "@/lib/templates";
 import { useProjectStore } from "@/store/useProjectStore";
@@ -173,38 +174,66 @@ export function LeftSidebar({
             {t.left.addHint}
           </div>
 
-          {/* Ultra-dense 2-column cell grid of blocks */}
-          <div className="grid grid-cols-2">
-            {BLOCK_PRESET_LIST.map((preset) => (
-              <button
-                key={preset.type}
-                type="button"
-                draggable
-                data-testid={`preset-block-${preset.type}`}
-                onDragStart={(e) => {
-                  e.dataTransfer.setData("text/sitecraft-preset", preset.type);
-                  e.dataTransfer.effectAllowed = "copy";
-                  onPaletteDragStart(preset.type);
-                }}
-                onDragEnd={onPaletteDragEnd}
-                onClick={() => addBlock(preset.type)}
-                className="group text-left p-2.5 border-b border-r border-[#23252A] even:border-r-0 hover:bg-[#16181D] transition-colors cursor-grab active:cursor-grabbing flex flex-col gap-1"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-tech text-[9px] px-1 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#98A0AC] group-hover:border-[#2563EB] group-hover:text-[#F1F3F5]">
-                    {preset.code}
-                  </span>
-                  <GripVertical
-                    className="w-3 h-3 text-[#4B525E] group-hover:text-[#98A0AC]"
-                    strokeWidth={1.5}
-                  />
+          {/* Grouped 21ar/open-ui blocks across all parts of a website */}
+          {(
+            [
+              {
+                id: "header-hero",
+                label: uiLocale === "ru" ? "Шапка и первый экран" : "Bosh qism va Hero",
+              },
+              {
+                id: "content-grids",
+                label: uiLocale === "ru" ? "Контент и сетки" : "Kontent va to'rlar",
+              },
+              {
+                id: "conversion-footer",
+                label: uiLocale === "ru" ? "Конверсия и подвал" : "Konversiya va quyi qism",
+              },
+            ] as const
+          ).map((grp) => {
+            const grpItems = BLOCK_PRESET_LIST.filter((p) => p.category === grp.id);
+            return (
+              <div key={grp.id} className="flex flex-col">
+                <div className="px-3 py-1.5 border-b border-[#23252A] bg-[#0D0E12] font-mono-tech text-[9px] uppercase tracking-[0.08em] text-[#60A5FA]">
+                  {grp.label}
                 </div>
-                <span className="text-[11px] font-medium text-[#E5E7EB] leading-tight">
-                  {t.inspector.blockNames[preset.type]}
-                </span>
-              </button>
-            ))}
-          </div>
+                <div className="grid grid-cols-2">
+                  {grpItems.map((preset) => (
+                    <button
+                      key={preset.type}
+                      type="button"
+                      draggable
+                      data-testid={`preset-block-${preset.type}`}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData("text/sitecraft-preset", preset.type);
+                        e.dataTransfer.effectAllowed = "copy";
+                        onPaletteDragStart(preset.type);
+                      }}
+                      onDragEnd={onPaletteDragEnd}
+                      onClick={() => addBlock(preset.type)}
+                      className="group text-left p-2.5 border-b border-r border-[#23252A] even:border-r-0 hover:bg-[#16181D] transition-colors cursor-grab active:cursor-grabbing flex flex-col gap-1"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono-tech text-[9px] px-1 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#98A0AC] group-hover:border-[#2563EB] group-hover:text-[#F1F3F5]">
+                          {preset.code}
+                        </span>
+                        <GripVertical
+                          className="w-3 h-3 text-[#4B525E] group-hover:text-[#98A0AC]"
+                          strokeWidth={1.5}
+                        />
+                      </div>
+                      <span className="text-[11px] font-medium text-[#E5E7EB] leading-tight">
+                        {t.inspector.blockNames[preset.type]}
+                      </span>
+                      <span className="font-mono-tech text-[8px] text-[#656D79] truncate">
+                        {preset.openUiApp} #{preset.openUiCode.slice(-4)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
 
           {/* Layers Tree */}
           <div className="px-3 py-2 border-b border-[#23252A] bg-[#0F1013] flex items-center justify-between">
@@ -538,6 +567,65 @@ export function LeftSidebar({
               ))}
             </div>
           )}
+
+          {/* Built-in 21ar/open-ui ready-to-insert sections catalog */}
+          <div className="px-3 py-2 border-b border-[#23252A] bg-[#0D0E12] flex items-center justify-between gap-2">
+            <span className="font-mono-tech text-[9px] uppercase tracking-[0.08em] text-[#60A5FA]">
+              21ar/open-ui Catalog
+            </span>
+            <span className="font-mono-tech text-[9px] text-[#656D79]">
+              {OPEN_UI_CUSTOM_BLUEPRINTS.length}
+            </span>
+          </div>
+          <div className="flex flex-col">
+            {OPEN_UI_CUSTOM_BLUEPRINTS.map((block) => (
+              <div
+                key={block.id}
+                draggable
+                data-testid={`openui-blueprint-${block.id}`}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("text/sitecraft-chrome-id", block.id);
+                  e.dataTransfer.effectAllowed = "copy";
+                  onChromeDragStart(block);
+                }}
+                onDragEnd={onChromeDragEnd}
+                className="border-b border-[#23252A] bg-[#111215] hover:bg-[#14161B] transition-colors flex flex-col cursor-grab active:cursor-grabbing"
+              >
+                <ChromeMiniPreview block={block} />
+                <div className="p-2.5 flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-tech text-[9px] px-1.5 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#E5E7EB] uppercase">
+                      {block.category}
+                    </span>
+                    <span className="font-mono-tech text-[9px] text-[#656D79] truncate">
+                      {block.domain}
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-medium text-[#F1F3F5] truncate">
+                    {block.name}
+                  </div>
+                  <div className="grid grid-cols-[1fr_auto] border border-[#23252A] mt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => addChromeBlock(block)}
+                      className="h-[24px] px-2 bg-[#2563EB]/15 hover:bg-[#2563EB] text-[#F1F3F5] text-[10px] font-medium flex items-center justify-center gap-1 border-r border-[#23252A] cursor-pointer transition-colors"
+                    >
+                      <Plus className="w-3 h-3" strokeWidth={2} />
+                      {uiLocale === "ru" ? "На холст" : "Qo'shish"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenPromptDrawer(block)}
+                      title="Open UI Design Prompt"
+                      className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#1B1E25] text-[#98A0AC] hover:text-[#F1F3F5] flex items-center justify-center cursor-pointer"
+                    >
+                      <FileCode2 className="w-3 h-3" strokeWidth={1.5} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       ) : null}
 

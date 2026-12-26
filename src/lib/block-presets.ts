@@ -1,24 +1,27 @@
 import type { BlockType, SiteBlock } from "@/types/project";
 import { createDefaultStyleForType } from "./default-styles";
 import { BUILTIN_VISUALS } from "./media-art";
+import { OPEN_UI_SECTION_SPECS } from "./open-ui-catalog";
 
 export interface BlockPresetMeta {
-  type: BlockType;
-  category: "structure" | "content" | "conversion";
+  type: Exclude<BlockType, "chrome-custom">;
+  category: "header-hero" | "content-grids" | "conversion-footer";
   code: string;
+  openUiCode: string;
+  openUiApp: string;
 }
 
 export const BLOCK_PRESET_LIST: BlockPresetMeta[] = [
-  { type: "navbar", category: "structure", code: "NAV" },
-  { type: "hero", category: "structure", code: "HERO" },
-  { type: "stats", category: "content", code: "STAT" },
-  { type: "features", category: "content", code: "GRID" },
-  { type: "cms-feed", category: "content", code: "CMS" },
-  { type: "pricing", category: "conversion", code: "UZS" },
-  { type: "testimonials", category: "content", code: "QUOT" },
-  { type: "faq", category: "content", code: "FAQ" },
-  { type: "cta", category: "conversion", code: "CTA" },
-  { type: "footer", category: "structure", code: "FOOT" },
+  { type: "navbar", category: "header-hero", code: "NAV", openUiCode: OPEN_UI_SECTION_SPECS.navbar.code, openUiApp: OPEN_UI_SECTION_SPECS.navbar.app },
+  { type: "hero", category: "header-hero", code: "HERO", openUiCode: OPEN_UI_SECTION_SPECS.hero.code, openUiApp: OPEN_UI_SECTION_SPECS.hero.app },
+  { type: "stats", category: "content-grids", code: "STAT", openUiCode: OPEN_UI_SECTION_SPECS.stats.code, openUiApp: OPEN_UI_SECTION_SPECS.stats.app },
+  { type: "features", category: "content-grids", code: "BENTO", openUiCode: OPEN_UI_SECTION_SPECS.features.code, openUiApp: OPEN_UI_SECTION_SPECS.features.app },
+  { type: "cms-feed", category: "content-grids", code: "CMS", openUiCode: OPEN_UI_SECTION_SPECS["cms-feed"].code, openUiApp: OPEN_UI_SECTION_SPECS["cms-feed"].app },
+  { type: "testimonials", category: "content-grids", code: "QUOT", openUiCode: OPEN_UI_SECTION_SPECS.testimonials.code, openUiApp: OPEN_UI_SECTION_SPECS.testimonials.app },
+  { type: "faq", category: "content-grids", code: "FAQ", openUiCode: OPEN_UI_SECTION_SPECS.faq.code, openUiApp: OPEN_UI_SECTION_SPECS.faq.app },
+  { type: "pricing", category: "conversion-footer", code: "UZS", openUiCode: OPEN_UI_SECTION_SPECS.pricing.code, openUiApp: OPEN_UI_SECTION_SPECS.pricing.app },
+  { type: "cta", category: "conversion-footer", code: "CTA", openUiCode: OPEN_UI_SECTION_SPECS.cta.code, openUiApp: OPEN_UI_SECTION_SPECS.cta.app },
+  { type: "footer", category: "conversion-footer", code: "FOOT", openUiCode: OPEN_UI_SECTION_SPECS.footer.code, openUiApp: OPEN_UI_SECTION_SPECS.footer.app },
 ];
 
 export function createBlockFromPreset(type: BlockType, idSuffix: string): SiteBlock {

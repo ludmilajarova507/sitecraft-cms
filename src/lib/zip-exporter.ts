@@ -180,16 +180,51 @@ const STANDALONE_APP_JS = `
     });
   }
 
+  function initOpenUiControls() {
+    document.addEventListener("click", function (ev) {
+      var pill = ev.target.closest("[data-oui-pill-cycle]");
+      if (pill) {
+        var list = (pill.getAttribute("data-oui-pill-cycle") || "").split("|");
+        if (list.length > 0) {
+          var idx = (parseInt(pill.getAttribute("data-idx") || "0", 10) + 1) % list.length;
+          pill.setAttribute("data-idx", String(idx));
+          var label = pill.querySelector("[data-pill-label]");
+          if (label) label.textContent = list[idx];
+        }
+      }
+
+      var billBtn = ev.target.closest("[data-oui-billing]");
+      if (billBtn) {
+        var mode = billBtn.getAttribute("data-oui-billing");
+        var scope = billBtn.closest("[data-oui-pricing]");
+        if (scope) {
+          var allBtns = scope.querySelectorAll("[data-oui-billing]");
+          for (var i = 0; i < allBtns.length; i++) {
+            allBtns[i].classList.toggle("sc-filter-active", allBtns[i].getAttribute("data-oui-billing") === mode);
+          }
+          var priceEls = scope.querySelectorAll("[data-price-monthly]");
+          for (var j = 0; j < priceEls.length; j++) {
+            var pel = priceEls[j];
+            var nextVal = mode === "annual" ? pel.getAttribute("data-price-annual") : pel.getAttribute("data-price-monthly");
+            if (nextVal) pel.textContent = nextVal;
+          }
+        }
+      }
+    });
+  }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
       initLang();
       initFilters();
       initFaq();
+      initOpenUiControls();
     });
   } else {
     initLang();
     initFilters();
     initFaq();
+    initOpenUiControls();
   }
 })();
 `;
@@ -289,12 +324,15 @@ export async function buildStandaloneSiteZip(
         const navLinks = project.pages
           .map((p) => {
             const href = p.slug === "index" ? "index.html" : `${p.slug}.html`;
-            return `<a href="${escapeAttr(href)}" data-i18n-ru="${escapeAttr(p.title.ru)}" data-i18n-uz="${escapeAttr(p.title.uz)}">${escapeHtml(p.title.ru)}</a>`;
+            return `<a class="sc-oui-nav-pill" href="${escapeAttr(href)}" data-i18n-ru="${escapeAttr(p.title.ru)}" data-i18n-uz="${escapeAttr(p.title.uz)}">${escapeHtml(p.title.ru)}</a>`;
           })
           .join("");
         inner = `
-          <div class="sc-nav-row">
-            ${dualText("strong", ru.brand ?? project.name, uz.brand ?? project.name)}
+          <div class="sc-oui-nav-shell">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="sc-oui-status-dot"></span>
+              ${dualText("strong", ru.brand ?? project.name, uz.brand ?? project.name)}
+            </div>
             <nav class="sc-nav-links">${navLinks}</nav>
             <div class="sc-nav-right">
               <div class="sc-lang-group" role="group" aria-label="Language">
@@ -310,12 +348,15 @@ export async function buildStandaloneSiteZip(
       case "hero": {
         const mediaSrc = resolveUrl(block.media?.imageUrl, "");
         const mediaHtml = mediaSrc
-          ? `<div class="sc-hero-media" style="overflow:hidden;border:1px solid var(--blk-border);border-radius:var(--blk-card-radius,4px)"><img src="${escapeAttr(mediaSrc)}" alt="${escapeAttr(ru.title ?? "")}" style="width:100%;height:auto;display:block;object-fit:cover"></div>`
+          ? `<div class="sc-hero-media sc-oui-media-window"><div class="sc-oui-media-bar"><span class="sc-oui-window-dots"><span></span><span></span><span></span></span><span>OPEN UI // VIEWPORT</span></div><img src="${escapeAttr(mediaSrc)}" alt="${escapeAttr(ru.title ?? "")}" style="width:100%;height:auto;display:block;object-fit:cover"></div>`
           : "";
         inner = `
           <div class="sc-hero-split" data-media-pos="${escapeAttr(block.styles.mediaPosition)}">
             <div style="display:flex;flex-direction:column;gap:20px">
-              ${ru.badge || uz.badge ? `<div>${dualText("span", ru.badge ?? "", uz.badge ?? "")}</div>` : ""}
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+                ${ru.badge || uz.badge ? dualText("span", ru.badge ?? "", uz.badge ?? "") : ""}
+                <button type="button" class="sc-oui-pill-token" data-oui-pill-cycle="Desktop 1280|Tablet 768|Mobile 390|RU / UZ" data-idx="0"><span class="sc-oui-status-dot"></span><span data-pill-label="true">Desktop 1280</span></button>
+              </div>
               ${dualText("h1", ru.title ?? "", uz.title ?? "", "sc-heading")}
               ${ru.subtitle || uz.subtitle ? dualText("p", ru.subtitle ?? "", uz.subtitle ?? "", "sc-body") : ""}
               <div class="sc-hero-actions">
@@ -335,11 +376,13 @@ export async function buildStandaloneSiteZip(
             <div class="sc-grid">
               ${(block.items ?? [])
                 .map(
-                  (it) => `
+                  (it, idx) => `
                 <div class="sc-card" style="padding:20px;display:flex;flex-direction:column;gap:6px">
+                  <div style="display:flex;justify-content:space-between;font-family:var(--site-font-mono);font-size:9px;opacity:0.65"><span>[${String(idx + 1).padStart(2, "0")}]</span><span>TELEMETRY</span></div>
                   <div style="font-family:var(--site-font-mono);font-size:26px;font-weight:600">${escapeHtml(it.meta ?? "")}</div>
                   ${dualText("div", it.content.ru.title, it.content.uz.title)}
                   ${dualText("div", it.content.ru.description, it.content.uz.description, "sc-body")}
+                  <div class="sc-oui-gauge-track"><div class="sc-oui-gauge-fill" style="width:${[86, 94, 72, 98][idx % 4]}%"></div></div>
                 </div>`
                 )
                 .join("")}
@@ -358,9 +401,9 @@ export async function buildStandaloneSiteZip(
             <div class="sc-grid">
               ${(block.items ?? [])
                 .map(
-                  (it) => `
+                  (it, idx) => `
                 <div class="sc-card" style="padding:24px;display:flex;flex-direction:column;gap:10px">
-                  ${it.meta ? `<span style="font-family:var(--site-font-mono);font-size:11px;opacity:0.7">${escapeHtml(it.meta)}</span>` : ""}
+                  <div class="sc-oui-reticle-bar"><span>${escapeHtml(it.meta ?? String(idx + 1).padStart(2, "0"))}</span><span class="sc-oui-ticks"><span></span><span></span><span></span><span></span><span></span></span></div>
                   ${dualText("h3", it.content.ru.title, it.content.uz.title)}
                   ${dualText("p", it.content.ru.description, it.content.uz.description, "sc-body")}
                 </div>`
@@ -429,20 +472,30 @@ export async function buildStandaloneSiteZip(
 
       case "pricing":
         inner = `
-          <div style="display:flex;flex-direction:column;gap:28px">
-            ${dualText("h2", ru.title ?? "", uz.title ?? "", "sc-heading")}
+          <div data-oui-pricing="true" style="display:flex;flex-direction:column;gap:28px">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+              ${dualText("h2", ru.title ?? "", uz.title ?? "", "sc-heading")}
+              <div class="sc-filter-row">
+                <button type="button" class="sc-filter-btn sc-filter-active" data-oui-billing="monthly" data-i18n-ru="Месяц" data-i18n-uz="Oy">Месяц</button>
+                <button type="button" class="sc-filter-btn" data-oui-billing="annual" data-i18n-ru="Год -20%" data-i18n-uz="Yil -20%">Год -20%</button>
+              </div>
+            </div>
             <div class="sc-grid">
               ${(block.items ?? [])
-                .map(
-                  (it) => `
+                .map((it) => {
+                  const monthly = it.price ?? "";
+                  const digits = monthly.replace(/[^\d]/g, "");
+                  const annualNum = digits ? Math.round((Number(digits) * 0.8) / 1000) * 1000 : 0;
+                  const annual = annualNum > 0 ? `${formatUzs(annualNum)}${monthly.includes("/") ? ` / ${monthly.split("/")[1].trim()}` : ""}` : monthly;
+                  return `
                 <div class="sc-card" style="padding:24px;display:flex;flex-direction:column;gap:12px;${it.highlighted ? "border:2px solid var(--blk-accent)" : ""}">
                   ${it.content.ru.label ? dualText("span", it.content.ru.label, it.content.uz.label ?? it.content.ru.label) : ""}
                   ${dualText("h3", it.content.ru.title, it.content.uz.title)}
-                  <div style="font-family:var(--site-font-mono);font-size:22px;font-weight:600">${escapeHtml(it.price ?? "")}</div>
+                  <div style="font-family:var(--site-font-mono);font-size:22px;font-weight:600" data-price-monthly="${escapeAttr(monthly)}" data-price-annual="${escapeAttr(annual)}">${escapeHtml(monthly)}</div>
                   ${dualText("p", it.content.ru.description, it.content.uz.description, "sc-body")}
                   <a href="${escapeAttr(it.href || "#")}" class="sc-btn-primary" style="margin-top:auto">${dualText("span", it.content.ru.buttonText ?? "Выбрать", it.content.uz.buttonText ?? "Tanlash")}</a>
-                </div>`
-                )
+                </div>`;
+                })
                 .join("")}
             </div>
           </div>`;
@@ -494,10 +547,18 @@ export async function buildStandaloneSiteZip(
 
       case "cta":
         inner = `
-          <div style="display:flex;flex-direction:column;gap:16px">
-            ${dualText("h2", ru.title ?? "", uz.title ?? "", "sc-heading")}
-            ${ru.subtitle || uz.subtitle ? dualText("p", ru.subtitle ?? "", uz.subtitle ?? "", "sc-body") : ""}
-            ${ru.primaryCta || uz.primaryCta ? `<div class="sc-hero-actions"><a href="${escapeAttr(ru.primaryHref || "#")}" class="sc-btn-primary">${dualText("span", ru.primaryCta ?? "", uz.primaryCta ?? "")}</a></div>` : ""}
+          <div class="sc-oui-cta-split">
+            <div style="display:flex;flex-direction:column;gap:16px">
+              ${dualText("h2", ru.title ?? "", uz.title ?? "", "sc-heading")}
+              ${ru.subtitle || uz.subtitle ? dualText("p", ru.subtitle ?? "", uz.subtitle ?? "", "sc-body") : ""}
+              ${ru.primaryCta || uz.primaryCta ? `<div class="sc-hero-actions"><a href="${escapeAttr(ru.primaryHref || "#")}" class="sc-btn-primary">${dualText("span", ru.primaryCta ?? "", uz.primaryCta ?? "")}</a></div>` : ""}
+            </div>
+            <div class="sc-oui-matrix-panel">
+              <div>OPEN UI // READY</div>
+              <div>8F2C 4A91 E01B 7D3A</div>
+              <div>19D4 0B72 3E6F A821</div>
+              <div>EXPORT // ZIP + WEBP</div>
+            </div>
           </div>`;
         break;
 
@@ -532,20 +593,24 @@ export async function buildStandaloneSiteZip(
       case "footer":
       default:
         inner = `
-          <div class="sc-footer-row">
-            <div>
-              ${dualText("strong", ru.brand ?? project.name, uz.brand ?? project.name)}
-              ${ru.subtitle || uz.subtitle ? dualText("div", ru.subtitle ?? "", uz.subtitle ?? "", "sc-body") : ""}
+          <div style="display:flex;flex-direction:column;gap:20px">
+            <div class="sc-footer-row">
+              <div>
+                ${dualText("strong", ru.brand ?? project.name, uz.brand ?? project.name)}
+                ${ru.subtitle || uz.subtitle ? dualText("div", ru.subtitle ?? "", uz.subtitle ?? "", "sc-body") : ""}
+              </div>
+              <div style="font-family:var(--site-font-mono);font-size:11px;opacity:0.75">
+                ${ru.note ? `<div>${escapeHtml(ru.note)}</div>` : ""}
+                ${ru.copyright || uz.copyright ? dualText("div", ru.copyright ?? "", uz.copyright ?? "") : ""}
+              </div>
             </div>
-            <div style="font-family:var(--site-font-mono);font-size:11px;opacity:0.75">
-              ${ru.note ? `<div>${escapeHtml(ru.note)}</div>` : ""}
-              ${ru.copyright || uz.copyright ? dualText("div", ru.copyright ?? "", uz.copyright ?? "") : ""}
-            </div>
+            <div class="sc-oui-dia-band"></div>
           </div>`;
         break;
     }
 
-    return `<section id="block-${escapeAttr(block.id)}" data-block-type="${escapeAttr(block.type)}">${bgImg}<div class="sc-block-inner">${inner}</div></section>`;
+    const heroRail = block.type === "hero" ? `<div class="sc-oui-telemetry-rail"></div>` : "";
+    return `<section id="block-${escapeAttr(block.id)}" data-block-type="${escapeAttr(block.type)}">${bgImg}${heroRail}<div class="sc-block-inner">${inner}</div></section>`;
   };
 
   // Build styles.css with all slider styles, @media breakpoints, Chrome Tailwind & theme adaptation
