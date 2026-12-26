@@ -105,7 +105,11 @@ interface StudioState {
   ) => void;
 
   addBlock: (type: BlockType, insertIndex?: number) => void;
-  addChromeBlock: (customBlock: CustomChromeBlock, insertIndex?: number) => void;
+  addChromeBlock: (
+    customBlock: CustomChromeBlock,
+    insertIndex?: number,
+    adaptToTheme?: boolean
+  ) => void;
   updateChromeBlockField: (
     blockId: string,
     locale: Locale,
@@ -609,7 +613,7 @@ export const useProjectStore = create<StudioState>()(
           );
         },
 
-        addChromeBlock: (customBlock, insertIndex) => {
+        addChromeBlock: (customBlock, insertIndex, adaptToTheme = false) => {
           const blockId = `chrome-${makeId("c")}`;
           const block: SiteBlock = {
             id: blockId,
@@ -628,7 +632,7 @@ export const useProjectStore = create<StudioState>()(
               html: customBlock.html,
               compiledCss: customBlock.compiledCss,
               designPrompt: customBlock.designPrompt,
-              adaptToTheme: false,
+              adaptToTheme,
               fields: {
                 ru: { ...(customBlock.fields?.ru ?? {}) },
                 uz: { ...(customBlock.fields?.uz ?? {}) },

@@ -21,13 +21,15 @@ import {
 } from "lucide-react";
 import { requestAiTranslation } from "@/lib/ai-translate-client";
 import { BLOCK_PRESET_LIST } from "@/lib/block-presets";
+import { COMPONENTS_21ST_BLUEPRINTS } from "@/lib/components-21st";
 import { applyDataFieldsToHtml } from "@/lib/html-sanitizer";
 import { STUDIO_I18N } from "@/lib/i18n-studio";
 import { OPEN_UI_CUSTOM_BLUEPRINTS } from "@/lib/open-ui-catalog";
 import { compileTailwindFromHtml } from "@/lib/tailwind-runtime";
 import { TEMPLATE_META } from "@/lib/templates";
 import { useProjectStore } from "@/store/useProjectStore";
-import type { BlockType, CustomChromeBlock } from "@/types/project";
+import type { BlockType, CustomChromeBlock, ProjectTheme } from "@/types/project";
+import type { BlockPreviewTarget } from "./BlockPreviewModal";
 import { ImageUploader } from "./ImageUploader";
 
 interface LeftSidebarProps {
@@ -36,12 +38,238 @@ interface LeftSidebarProps {
   onRefreshCustomBlocks: () => void;
   onDeleteCustomBlock: (id: string) => void;
   onOpenPromptDrawer: (block: CustomChromeBlock) => void;
+  onOpenPreview: (target: BlockPreviewTarget) => void;
   onPaletteDragStart: (type: BlockType) => void;
   onPaletteDragEnd: () => void;
   onChromeDragStart: (block: CustomChromeBlock) => void;
   onChromeDragEnd: () => void;
   selectedCmsCategoryId: string;
   onSelectCmsCategory: (categoryId: string) => void;
+}
+
+function StandardBlockMiniPreview({
+  type,
+  theme,
+}: {
+  type: Exclude<BlockType, "chrome-custom">;
+  theme: ProjectTheme;
+}) {
+  const accent = theme.accent;
+  const dark = theme.darkSurface;
+  const light = theme.surface;
+  const muted = theme.surfaceMuted;
+  const border = theme.border;
+
+  switch (type) {
+    case "navbar":
+      return (
+        <div
+          className="h-[68px] w-full p-3 flex items-center justify-center border-b border-[#23252A]"
+          style={{ background: light }}
+        >
+          <div
+            className="w-full h-7 px-2.5 flex items-center justify-between"
+            style={{ background: muted, border: `1px solid ${border}`, borderRadius: 4 }}
+          >
+            <span className="w-2 h-2 rounded-full" style={{ background: accent }} />
+            <div className="flex gap-1.5">
+              <span className="w-5 h-1.5 opacity-40" style={{ background: theme.ink }} />
+              <span className="w-5 h-1.5 opacity-40" style={{ background: theme.ink }} />
+              <span className="w-5 h-1.5 opacity-40" style={{ background: theme.ink }} />
+            </div>
+            <span className="w-7 h-3" style={{ background: accent, borderRadius: 2 }} />
+          </div>
+        </div>
+      );
+    case "hero":
+      return (
+        <div
+          className="h-[68px] w-full p-2.5 grid grid-cols-2 gap-2 items-center border-b border-[#23252A]"
+          style={{ background: dark }}
+        >
+          <div className="flex flex-col gap-1.5 pl-1">
+            <span className="w-10 h-1.5" style={{ background: accent }} />
+            <span className="w-full h-2.5 bg-white/85" />
+            <span className="w-3/4 h-2 bg-white/40" />
+            <span className="w-10 h-3 mt-0.5" style={{ background: accent }} />
+          </div>
+          <div className="h-full border border-white/15 bg-white/10 flex flex-col">
+            <div className="h-2.5 border-b border-white/15 flex items-center gap-0.5 px-1">
+              <span className="w-1 h-1 rounded-full bg-white/30" />
+              <span className="w-1 h-1 rounded-full bg-white/30" />
+            </div>
+            <div className="flex-1 bg-white/5" />
+          </div>
+        </div>
+      );
+    case "stats":
+      return (
+        <div
+          className="h-[68px] w-full p-2.5 grid grid-cols-4 gap-1.5 items-center border-b border-[#23252A]"
+          style={{ background: muted }}
+        >
+          {[75, 92, 60, 88].map((pct, i) => (
+            <div
+              key={i}
+              className="h-11 p-1.5 flex flex-col justify-between"
+              style={{ background: light, border: `1px solid ${border}` }}
+            >
+              <span className="w-3 h-1 opacity-40" style={{ background: theme.ink }} />
+              <span className="w-full h-2 opacity-85" style={{ background: theme.ink }} />
+              <div className="w-full h-1 bg-black/10">
+                <div className="h-full" style={{ width: `${pct}%`, background: accent }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    case "features":
+      return (
+        <div
+          className="h-[68px] w-full p-2.5 grid grid-cols-3 gap-1.5 items-center border-b border-[#23252A]"
+          style={{ background: light }}
+        >
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-12 p-1.5 flex flex-col gap-1"
+              style={{ background: muted, border: `1px solid ${border}` }}
+            >
+              <div className="h-1.5 border-b border-dashed" style={{ borderColor: accent }} />
+              <span className="w-3/4 h-1.5 opacity-80" style={{ background: theme.ink }} />
+              <span className="w-full h-1 opacity-40" style={{ background: theme.ink }} />
+            </div>
+          ))}
+        </div>
+      );
+    case "cms-feed":
+      return (
+        <div
+          className="h-[68px] w-full p-2.5 grid grid-cols-2 gap-2 items-center border-b border-[#23252A]"
+          style={{ background: light }}
+        >
+          {[0, 1].map((i) => (
+            <div
+              key={i}
+              className="h-12 flex flex-col overflow-hidden"
+              style={{ border: `1px solid ${border}` }}
+            >
+              <div className="h-6 opacity-80" style={{ background: i === 0 ? dark : muted }} />
+              <div className="flex-1 p-1 flex flex-col justify-between">
+                <span className="w-4/5 h-1.5 opacity-80" style={{ background: theme.ink }} />
+                <span className="w-1/2 h-1" style={{ background: accent }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    case "pricing":
+      return (
+        <div
+          className="h-[68px] w-full p-2.5 grid grid-cols-3 gap-1.5 items-center border-b border-[#23252A]"
+          style={{ background: muted }}
+        >
+          {[false, true, false].map((hl, i) => (
+            <div
+              key={i}
+              className="h-12 p-1.5 flex flex-col justify-between"
+              style={{
+                background: light,
+                border: `${hl ? 2 : 1}px solid ${hl ? accent : border}`,
+              }}
+            >
+              <span className="w-1/2 h-1 opacity-45" style={{ background: theme.ink }} />
+              <span className="w-full h-2 opacity-85" style={{ background: theme.ink }} />
+              <span className="w-full h-2" style={{ background: accent }} />
+            </div>
+          ))}
+        </div>
+      );
+    case "testimonials":
+      return (
+        <div
+          className="h-[68px] w-full p-2.5 grid grid-cols-3 gap-1.5 items-center border-b border-[#23252A]"
+          style={{ background: light }}
+        >
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-12 p-1.5 flex flex-col justify-between"
+              style={{ background: muted, border: `1px solid ${border}` }}
+            >
+              <span className="w-3 h-3" style={{ background: accent }} />
+              <span className="w-full h-1 opacity-45" style={{ background: theme.ink }} />
+              <span className="w-2/3 h-1 opacity-75" style={{ background: theme.ink }} />
+            </div>
+          ))}
+        </div>
+      );
+    case "faq":
+      return (
+        <div
+          className="h-[68px] w-full p-2.5 flex flex-col justify-center gap-1 border-b border-[#23252A]"
+          style={{ background: light }}
+        >
+          {[true, false, false].map((open, i) => (
+            <div
+              key={i}
+              className="px-1.5 py-1 flex items-center justify-between"
+              style={{
+                background: muted,
+                border: `1px solid ${border}`,
+                borderLeft: open ? `2px solid ${accent}` : `1px solid ${border}`,
+              }}
+            >
+              <span className="w-2/3 h-1.5 opacity-75" style={{ background: theme.ink }} />
+              <span className="w-1.5 h-1.5 opacity-45" style={{ background: theme.ink }} />
+            </div>
+          ))}
+        </div>
+      );
+    case "cta":
+      return (
+        <div
+          className="h-[68px] w-full p-2.5 grid grid-cols-[1.3fr_0.7fr] gap-2 items-center border-b border-[#23252A]"
+          style={{ background: dark }}
+        >
+          <div className="flex flex-col gap-1.5">
+            <span className="w-full h-2.5 bg-white/85" />
+            <span className="w-2/3 h-1.5 bg-white/40" />
+            <span className="w-10 h-3" style={{ background: accent }} />
+          </div>
+          <div className="h-10 border border-white/20 bg-white/10 p-1 flex flex-col justify-between">
+            <span className="w-full h-1 bg-white/30" />
+            <span className="w-4/5 h-1 bg-white/25" />
+            <span className="w-3/5 h-1 bg-white/25" />
+          </div>
+        </div>
+      );
+    case "footer":
+    default:
+      return (
+        <div
+          className="h-[68px] w-full flex flex-col justify-between border-b border-[#23252A]"
+          style={{ background: dark }}
+        >
+          <div className="p-2.5 flex items-center justify-between flex-1">
+            <div className="flex flex-col gap-1">
+              <span className="w-10 h-2 bg-white/80" />
+              <span className="w-14 h-1 bg-white/35" />
+            </div>
+            <div className="flex flex-col gap-1 items-end">
+              <span className="w-12 h-1 bg-white/35" />
+              <span className="w-9 h-1 bg-white/35" />
+            </div>
+          </div>
+          <div
+            className="h-1.5 w-full"
+            style={{
+              background: `linear-gradient(90deg, ${accent} 0%, #10b981 50%, #f59e0b 100%)`,
+            }}
+          />
+        </div>
+      );
+  }
 }
 
 function ChromeMiniPreview({ block }: { block: CustomChromeBlock }) {
@@ -89,6 +317,7 @@ export function LeftSidebar({
   onRefreshCustomBlocks,
   onDeleteCustomBlock,
   onOpenPromptDrawer,
+  onOpenPreview,
   onPaletteDragStart,
   onPaletteDragEnd,
   onChromeDragStart,
@@ -135,6 +364,8 @@ export function LeftSidebar({
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [editCatRu, setEditCatRu] = useState("");
   const [editCatUz, setEditCatUz] = useState("");
+  const [blocksView, setBlocksView] = useState<"preview" | "compact">("preview");
+  const [catalogSource, setCatalogSource] = useState<"all" | "chrome" | "21st" | "openui">("all");
 
   const t = STUDIO_I18N[uiLocale];
   const activePage = project.pages.find((p) => p.id === project.activePageId);
@@ -160,14 +391,37 @@ export function LeftSidebar({
     >
       {activeTab === "blocks" ? (
         <div className="flex flex-col">
-          {/* Block Library Header */}
-          <div className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between">
-            <span className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5]">
+          {/* Block Library Header + View Toggle */}
+          <div className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2">
+            <span className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] truncate">
               {t.left.libraryTitle}
             </span>
-            <span className="font-mono-tech text-[10px] text-[#656D79]">
-              {BLOCK_PRESET_LIST.length}
-            </span>
+            <div className="grid grid-cols-2 border border-[#23252A] shrink-0">
+              <button
+                type="button"
+                data-testid="blocks-view-preview"
+                onClick={() => setBlocksView("preview")}
+                className={`h-[19px] px-1.5 font-mono-tech text-[8px] uppercase border-r border-[#23252A] cursor-pointer ${
+                  blocksView === "preview"
+                    ? "bg-[#2563EB]/25 text-[#F1F3F5]"
+                    : "bg-[#0E1014] text-[#656D79] hover:text-[#E5E7EB]"
+                }`}
+              >
+                {uiLocale === "ru" ? "Превью" : "Ko'rish"}
+              </button>
+              <button
+                type="button"
+                data-testid="blocks-view-compact"
+                onClick={() => setBlocksView("compact")}
+                className={`h-[19px] px-1.5 font-mono-tech text-[8px] uppercase cursor-pointer ${
+                  blocksView === "compact"
+                    ? "bg-[#2563EB]/25 text-[#F1F3F5]"
+                    : "bg-[#0E1014] text-[#656D79] hover:text-[#E5E7EB]"
+                }`}
+              >
+                {uiLocale === "ru" ? "Сетка" : "Ixcham"}
+              </button>
+            </div>
           </div>
 
           <div className="px-3 py-1.5 border-b border-[#23252A] bg-[#0F1013] text-[10px] text-[#98A0AC]">
@@ -197,40 +451,125 @@ export function LeftSidebar({
                 <div className="px-3 py-1.5 border-b border-[#23252A] bg-[#0D0E12] font-mono-tech text-[9px] uppercase tracking-[0.08em] text-[#60A5FA]">
                   {grp.label}
                 </div>
-                <div className="grid grid-cols-2">
-                  {grpItems.map((preset) => (
-                    <button
-                      key={preset.type}
-                      type="button"
-                      draggable
-                      data-testid={`preset-block-${preset.type}`}
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData("text/sitecraft-preset", preset.type);
-                        e.dataTransfer.effectAllowed = "copy";
-                        onPaletteDragStart(preset.type);
-                      }}
-                      onDragEnd={onPaletteDragEnd}
-                      onClick={() => addBlock(preset.type)}
-                      className="group text-left p-2.5 border-b border-r border-[#23252A] even:border-r-0 hover:bg-[#16181D] transition-colors cursor-grab active:cursor-grabbing flex flex-col gap-1"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono-tech text-[9px] px-1 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#98A0AC] group-hover:border-[#2563EB] group-hover:text-[#F1F3F5]">
-                          {preset.code}
-                        </span>
-                        <GripVertical
-                          className="w-3 h-3 text-[#4B525E] group-hover:text-[#98A0AC]"
-                          strokeWidth={1.5}
-                        />
+                {blocksView === "preview" ? (
+                  <div className="flex flex-col">
+                    {grpItems.map((preset) => (
+                      <div
+                        key={preset.type}
+                        draggable
+                        data-testid={`preset-block-${preset.type}`}
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData("text/sitecraft-preset", preset.type);
+                          e.dataTransfer.effectAllowed = "copy";
+                          onPaletteDragStart(preset.type);
+                        }}
+                        onDragEnd={onPaletteDragEnd}
+                        className="group border-b border-[#23252A] bg-[#111215] hover:bg-[#14161B] flex flex-col cursor-grab active:cursor-grabbing"
+                      >
+                        <div
+                          className="cursor-pointer"
+                          onClick={() => addBlock(preset.type)}
+                        >
+                          <StandardBlockMiniPreview
+                            type={preset.type}
+                            theme={project.theme}
+                          />
+                        </div>
+                        <div className="px-2.5 py-2 flex items-center justify-between gap-2">
+                          <div
+                            className="min-w-0 flex flex-col cursor-pointer"
+                            onClick={() => addBlock(preset.type)}
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono-tech text-[8px] px-1 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#98A0AC]">
+                                {preset.code}
+                              </span>
+                              <span className="text-[11px] font-medium text-[#E5E7EB] truncate">
+                                {t.inspector.blockNames[preset.type]}
+                              </span>
+                            </div>
+                            <span className="font-mono-tech text-[8px] text-[#656D79] mt-0.5">
+                              {preset.openUiApp} #{preset.openUiCode.slice(-4)}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              data-testid={`preview-block-${preset.type}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenPreview({ kind: "standard", type: preset.type });
+                              }}
+                              title={uiLocale === "ru" ? "Предпросмотр" : "Oldindan ko'rish"}
+                              className="w-[22px] h-[22px] border border-[#23252A] hover:border-[#2563EB] bg-[#0E1014] text-[#98A0AC] hover:text-[#F1F3F5] flex items-center justify-center cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3" strokeWidth={1.5} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                addBlock(preset.type);
+                              }}
+                              title={uiLocale === "ru" ? "Добавить" : "Qo'shish"}
+                              className="w-[22px] h-[22px] border border-[#2563EB]/60 bg-[#2563EB]/15 hover:bg-[#2563EB] text-[#F1F3F5] flex items-center justify-center cursor-pointer"
+                            >
+                              <Plus className="w-3 h-3" strokeWidth={2} />
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                      <span className="text-[11px] font-medium text-[#E5E7EB] leading-tight">
-                        {t.inspector.blockNames[preset.type]}
-                      </span>
-                      <span className="font-mono-tech text-[8px] text-[#656D79] truncate">
-                        {preset.openUiApp} #{preset.openUiCode.slice(-4)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2">
+                    {grpItems.map((preset) => (
+                      <div
+                        key={preset.type}
+                        draggable
+                        data-testid={`preset-block-${preset.type}`}
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData("text/sitecraft-preset", preset.type);
+                          e.dataTransfer.effectAllowed = "copy";
+                          onPaletteDragStart(preset.type);
+                        }}
+                        onDragEnd={onPaletteDragEnd}
+                        onClick={() => addBlock(preset.type)}
+                        className="group text-left p-2.5 border-b border-r border-[#23252A] even:border-r-0 hover:bg-[#16181D] transition-colors cursor-grab active:cursor-grabbing flex flex-col gap-1"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono-tech text-[9px] px-1 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#98A0AC] group-hover:border-[#2563EB] group-hover:text-[#F1F3F5]">
+                            {preset.code}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              data-testid={`preview-block-${preset.type}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenPreview({ kind: "standard", type: preset.type });
+                              }}
+                              title={uiLocale === "ru" ? "Предпросмотр" : "Oldindan ko'rish"}
+                              className="p-0.5 text-[#656D79] hover:text-[#F1F3F5] cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3" strokeWidth={1.5} />
+                            </button>
+                            <GripVertical
+                              className="w-3 h-3 text-[#4B525E] group-hover:text-[#98A0AC]"
+                              strokeWidth={1.5}
+                            />
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-medium text-[#E5E7EB] leading-tight">
+                          {t.inspector.blockNames[preset.type]}
+                        </span>
+                        <span className="font-mono-tech text-[8px] text-[#656D79] truncate">
+                          {preset.openUiApp} #{preset.openUiCode.slice(-4)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -461,7 +800,7 @@ export function LeftSidebar({
           <div className="px-3 py-2 border-b border-[#23252A] flex items-center justify-between gap-2">
             <span className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#F1F3F5] flex items-center gap-1.5 truncate">
               <Puzzle className="w-3.5 h-3.5 text-[#2563EB] shrink-0" strokeWidth={1.5} />
-              {t.left.chromeTitle}
+              {uiLocale === "ru" ? "Chrome / 21st.dev / Open UI" : "Chrome / 21st.dev / Open UI"}
             </span>
             <button
               type="button"
@@ -477,155 +816,286 @@ export function LeftSidebar({
             </button>
           </div>
 
-          <div className="px-3 py-1.5 border-b border-[#23252A] bg-[#0F1013] flex items-center justify-between gap-2">
-            <span className="font-mono-tech text-[9px] text-[#98A0AC]">
-              POST /api/blocks/import
-            </span>
-            <span className="font-mono-tech text-[9px] text-[#656D79]">
-              {customBlocks.length} PCS
-            </span>
-          </div>
-
-          {customBlocks.length === 0 ? (
-            <div className="p-3.5 border-b border-[#23252A] text-[11px] text-[#98A0AC] leading-relaxed flex flex-col gap-2">
-              <div>
-                {uiLocale === "ru"
-                  ? "Импортированных блоков пока нет. Отправьте JSON из Chrome-расширения на:"
-                  : "Hali import qilingan bloklar yo'q. Chrome kengaytmasidan JSON yuboring:"}
-              </div>
-              <div className="p-2 bg-[#0C0D10] border border-[#23252A] font-mono-tech text-[10px] text-[#E5E7EB]">
-                POST /api/blocks/import
-              </div>
-              <div className="text-[10px] text-[#656D79]">
-                {uiLocale === "ru"
-                  ? "Поддерживаются CORS OPTIONS, x-cms-token, data-field, designPrompt и autoTranslate: true."
-                  : "CORS OPTIONS, x-cms-token, data-field, designPrompt va autoTranslate: true qo'llab-quvvatlanadi."}
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col">
-              {customBlocks.map((block) => (
-                <div
-                  key={block.id}
-                  draggable
-                  data-testid={`chrome-block-card-${block.id}`}
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData("text/sitecraft-chrome-id", block.id);
-                    e.dataTransfer.effectAllowed = "copy";
-                    onChromeDragStart(block);
-                  }}
-                  onDragEnd={onChromeDragEnd}
-                  className="border-b border-[#23252A] bg-[#111215] hover:bg-[#14161B] transition-colors flex flex-col cursor-grab active:cursor-grabbing"
-                >
-                  <ChromeMiniPreview block={block} />
-
-                  <div className="p-2.5 flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono-tech text-[9px] px-1.5 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#E5E7EB] uppercase">
-                        {block.category}
-                      </span>
-                      <span className="font-mono-tech text-[9px] text-[#656D79] truncate">
-                        {block.domain}
-                      </span>
-                    </div>
-
-                    <div className="text-[11px] font-medium text-[#F1F3F5] truncate">
-                      {block.name}
-                    </div>
-
-                    <div className="grid grid-cols-[1fr_auto_auto] border border-[#23252A] mt-0.5">
-                      <button
-                        type="button"
-                        data-testid={`chrome-insert-btn-${block.id}`}
-                        onClick={() => addChromeBlock(block)}
-                        className="h-[24px] px-2 bg-[#2563EB]/15 hover:bg-[#2563EB] text-[#F1F3F5] text-[10px] font-medium flex items-center justify-center gap-1 border-r border-[#23252A] cursor-pointer transition-colors"
-                      >
-                        <Plus className="w-3 h-3" strokeWidth={2} />
-                        {uiLocale === "ru" ? "На холст" : "Qo'shish"}
-                      </button>
-                      <button
-                        type="button"
-                        data-testid={`chrome-prompt-btn-${block.id}`}
-                        onClick={() => onOpenPromptDrawer(block)}
-                        title="Design Prompt"
-                        className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#1B1E25] text-[#98A0AC] hover:text-[#F1F3F5] border-r border-[#23252A] flex items-center justify-center cursor-pointer"
-                      >
-                        <FileCode2 className="w-3 h-3" strokeWidth={1.5} />
-                      </button>
-                      <button
-                        type="button"
-                        data-testid={`chrome-delete-btn-${block.id}`}
-                        onClick={() => onDeleteCustomBlock(block.id)}
-                        title={t.canvas.remove}
-                        className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#EF4444]/20 text-[#98A0AC] hover:text-[#EF4444] flex items-center justify-center cursor-pointer"
-                      >
-                        <Trash2 className="w-3 h-3" strokeWidth={1.5} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Built-in 21ar/open-ui ready-to-insert sections catalog */}
-          <div className="px-3 py-2 border-b border-[#23252A] bg-[#0D0E12] flex items-center justify-between gap-2">
-            <span className="font-mono-tech text-[9px] uppercase tracking-[0.08em] text-[#60A5FA]">
-              21ar/open-ui Catalog
-            </span>
-            <span className="font-mono-tech text-[9px] text-[#656D79]">
-              {OPEN_UI_CUSTOM_BLUEPRINTS.length}
-            </span>
-          </div>
-          <div className="flex flex-col">
-            {OPEN_UI_CUSTOM_BLUEPRINTS.map((block) => (
-              <div
-                key={block.id}
-                draggable
-                data-testid={`openui-blueprint-${block.id}`}
-                onDragStart={(e) => {
-                  e.dataTransfer.setData("text/sitecraft-chrome-id", block.id);
-                  e.dataTransfer.effectAllowed = "copy";
-                  onChromeDragStart(block);
-                }}
-                onDragEnd={onChromeDragEnd}
-                className="border-b border-[#23252A] bg-[#111215] hover:bg-[#14161B] transition-colors flex flex-col cursor-grab active:cursor-grabbing"
+          {/* Source filter tabs */}
+          <div className="grid grid-cols-4 border-b border-[#23252A] bg-[#0D0E12]">
+            {(
+              [
+                { id: "all", label: uiLocale === "ru" ? "Все" : "Barch" },
+                { id: "chrome", label: "Chrome" },
+                { id: "21st", label: "21st" },
+                { id: "openui", label: "OpenUI" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                data-testid={`catalog-filter-${f.id}`}
+                onClick={() => setCatalogSource(f.id)}
+                className={`h-[26px] font-mono-tech text-[9px] uppercase border-r last:border-r-0 border-[#23252A] cursor-pointer ${
+                  catalogSource === f.id
+                    ? "bg-[#2563EB]/20 text-[#F1F3F5] shadow-[inset_0_-2px_0_#2563EB]"
+                    : "text-[#656D79] hover:text-[#E5E7EB]"
+                }`}
               >
-                <ChromeMiniPreview block={block} />
-                <div className="p-2.5 flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-tech text-[9px] px-1.5 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#E5E7EB] uppercase">
-                      {block.category}
-                    </span>
-                    <span className="font-mono-tech text-[9px] text-[#656D79] truncate">
-                      {block.domain}
-                    </span>
-                  </div>
-                  <div className="text-[11px] font-medium text-[#F1F3F5] truncate">
-                    {block.name}
-                  </div>
-                  <div className="grid grid-cols-[1fr_auto] border border-[#23252A] mt-0.5">
-                    <button
-                      type="button"
-                      onClick={() => addChromeBlock(block)}
-                      className="h-[24px] px-2 bg-[#2563EB]/15 hover:bg-[#2563EB] text-[#F1F3F5] text-[10px] font-medium flex items-center justify-center gap-1 border-r border-[#23252A] cursor-pointer transition-colors"
-                    >
-                      <Plus className="w-3 h-3" strokeWidth={2} />
-                      {uiLocale === "ru" ? "На холст" : "Qo'shish"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenPromptDrawer(block)}
-                      title="Open UI Design Prompt"
-                      className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#1B1E25] text-[#98A0AC] hover:text-[#F1F3F5] flex items-center justify-center cursor-pointer"
-                    >
-                      <FileCode2 className="w-3 h-3" strokeWidth={1.5} />
-                    </button>
-                  </div>
-                </div>
-              </div>
+                {f.label}
+              </button>
             ))}
           </div>
+
+          {/* User Chrome Imported Blocks (always shown first when sourceFilter is all or chrome) */}
+          {catalogSource === "all" || catalogSource === "chrome" ? (
+            <>
+              <div className="px-3 py-1.5 border-b border-[#23252A] bg-[#0F1013] flex items-center justify-between gap-2">
+                <span className="font-mono-tech text-[9px] text-[#98A0AC]">
+                  POST /api/blocks/import
+                </span>
+                <span className="font-mono-tech text-[9px] text-[#656D79]">
+                  {customBlocks.length} PCS
+                </span>
+              </div>
+
+              {customBlocks.length === 0 ? (
+                <div className="p-3 border-b border-[#23252A] text-[10px] text-[#98A0AC] leading-relaxed">
+                  {uiLocale === "ru"
+                    ? "Импортированных блоков из Chrome пока нет. Ниже доступны готовые компоненты 21st.dev и Open UI."
+                    : "Hali Chrome bloklari yo'q. Quyida 21st.dev va Open UI tayyor komponentlari mavjud."}
+                </div>
+              ) : (
+                <div className="flex flex-col">
+                  {customBlocks.map((block) => (
+                    <div
+                      key={block.id}
+                      draggable
+                      data-testid={`chrome-block-card-${block.id}`}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData("text/sitecraft-chrome-id", block.id);
+                        e.dataTransfer.effectAllowed = "copy";
+                        onChromeDragStart(block);
+                      }}
+                      onDragEnd={onChromeDragEnd}
+                      className="border-b border-[#23252A] bg-[#111215] hover:bg-[#14161B] transition-colors flex flex-col cursor-grab active:cursor-grabbing"
+                    >
+                      <ChromeMiniPreview block={block} />
+
+                      <div className="p-2.5 flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono-tech text-[9px] px-1.5 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#E5E7EB] uppercase">
+                            {block.category}
+                          </span>
+                          <span className="font-mono-tech text-[9px] text-[#656D79] truncate">
+                            {block.domain}
+                          </span>
+                        </div>
+
+                        <div className="text-[11px] font-medium text-[#F1F3F5] truncate">
+                          {block.name}
+                        </div>
+
+                        <div className="grid grid-cols-[1fr_auto_auto_auto] border border-[#23252A] mt-0.5">
+                          <button
+                            type="button"
+                            data-testid={`chrome-insert-btn-${block.id}`}
+                            onClick={() => addChromeBlock(block)}
+                            className="h-[24px] px-2 bg-[#2563EB]/15 hover:bg-[#2563EB] text-[#F1F3F5] text-[10px] font-medium flex items-center justify-center gap-1 border-r border-[#23252A] cursor-pointer transition-colors"
+                          >
+                            <Plus className="w-3 h-3" strokeWidth={2} />
+                            {uiLocale === "ru" ? "На холст" : "Qo'shish"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenPreview({
+                                kind: "catalog",
+                                block,
+                                sourceTag: "CHROME",
+                              })
+                            }
+                            title={uiLocale === "ru" ? "Предпросмотр" : "Oldindan ko'rish"}
+                            className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#1B1E25] text-[#98A0AC] hover:text-[#F1F3F5] border-r border-[#23252A] flex items-center justify-center cursor-pointer"
+                          >
+                            <Eye className="w-3 h-3" strokeWidth={1.5} />
+                          </button>
+                          <button
+                            type="button"
+                            data-testid={`chrome-prompt-btn-${block.id}`}
+                            onClick={() => onOpenPromptDrawer(block)}
+                            title="Design Prompt"
+                            className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#1B1E25] text-[#98A0AC] hover:text-[#F1F3F5] border-r border-[#23252A] flex items-center justify-center cursor-pointer"
+                          >
+                            <FileCode2 className="w-3 h-3" strokeWidth={1.5} />
+                          </button>
+                          <button
+                            type="button"
+                            data-testid={`chrome-delete-btn-${block.id}`}
+                            onClick={() => onDeleteCustomBlock(block.id)}
+                            title={t.canvas.remove}
+                            className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#EF4444]/20 text-[#98A0AC] hover:text-[#EF4444] flex items-center justify-center cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" strokeWidth={1.5} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : null}
+
+          {/* 21st.dev Components Catalog */}
+          {catalogSource === "all" || catalogSource === "21st" ? (
+            <>
+              <div className="px-3 py-2 border-b border-[#23252A] bg-[#0D0E12] flex items-center justify-between gap-2">
+                <span className="font-mono-tech text-[9px] uppercase tracking-[0.08em] text-[#60A5FA]">
+                  21st.dev Components
+                </span>
+                <span className="font-mono-tech text-[9px] text-[#656D79]">
+                  {COMPONENTS_21ST_BLUEPRINTS.length}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                {COMPONENTS_21ST_BLUEPRINTS.map((block) => (
+                  <div
+                    key={block.id}
+                    draggable
+                    data-testid={`block-21st-${block.id}`}
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/sitecraft-chrome-id", block.id);
+                      e.dataTransfer.effectAllowed = "copy";
+                      onChromeDragStart(block);
+                    }}
+                    onDragEnd={onChromeDragEnd}
+                    className="border-b border-[#23252A] bg-[#111215] hover:bg-[#14161B] transition-colors flex flex-col cursor-grab active:cursor-grabbing"
+                  >
+                    <ChromeMiniPreview block={block} />
+                    <div className="p-2.5 flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono-tech text-[9px] px-1.5 py-0.5 bg-[#2563EB]/15 border border-[#2563EB]/40 text-[#93C5FD] uppercase">
+                          21ST.DEV
+                        </span>
+                        <span className="font-mono-tech text-[9px] text-[#656D79] uppercase truncate">
+                          {block.category}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-medium text-[#F1F3F5] truncate">
+                        {block.name}
+                      </div>
+                      <div className="grid grid-cols-[1fr_auto_auto] border border-[#23252A] mt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => addChromeBlock(block)}
+                          className="h-[24px] px-2 bg-[#2563EB]/15 hover:bg-[#2563EB] text-[#F1F3F5] text-[10px] font-medium flex items-center justify-center gap-1 border-r border-[#23252A] cursor-pointer transition-colors"
+                        >
+                          <Plus className="w-3 h-3" strokeWidth={2} />
+                          {uiLocale === "ru" ? "На холст" : "Qo'shish"}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`preview-21st-${block.id}`}
+                          onClick={() =>
+                            onOpenPreview({
+                              kind: "catalog",
+                              block,
+                              sourceTag: "21ST.DEV",
+                            })
+                          }
+                          title={uiLocale === "ru" ? "Предпросмотр" : "Oldindan ko'rish"}
+                          className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#1B1E25] text-[#98A0AC] hover:text-[#F1F3F5] border-r border-[#23252A] flex items-center justify-center cursor-pointer"
+                        >
+                          <Eye className="w-3 h-3" strokeWidth={1.5} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenPromptDrawer(block)}
+                          title="Design Prompt"
+                          className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#1B1E25] text-[#98A0AC] hover:text-[#F1F3F5] flex items-center justify-center cursor-pointer"
+                        >
+                          <FileCode2 className="w-3 h-3" strokeWidth={1.5} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : null}
+
+          {/* Built-in 21ar/open-ui ready-to-insert sections catalog */}
+          {catalogSource === "all" || catalogSource === "openui" ? (
+            <>
+              <div className="px-3 py-2 border-b border-[#23252A] bg-[#0D0E12] flex items-center justify-between gap-2">
+                <span className="font-mono-tech text-[9px] uppercase tracking-[0.08em] text-[#60A5FA]">
+                  21ar/open-ui Catalog
+                </span>
+                <span className="font-mono-tech text-[9px] text-[#656D79]">
+                  {OPEN_UI_CUSTOM_BLUEPRINTS.length}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                {OPEN_UI_CUSTOM_BLUEPRINTS.map((block) => (
+                  <div
+                    key={block.id}
+                    draggable
+                    data-testid={`openui-blueprint-${block.id}`}
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/sitecraft-chrome-id", block.id);
+                      e.dataTransfer.effectAllowed = "copy";
+                      onChromeDragStart(block);
+                    }}
+                    onDragEnd={onChromeDragEnd}
+                    className="border-b border-[#23252A] bg-[#111215] hover:bg-[#14161B] transition-colors flex flex-col cursor-grab active:cursor-grabbing"
+                  >
+                    <ChromeMiniPreview block={block} />
+                    <div className="p-2.5 flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono-tech text-[9px] px-1.5 py-0.5 bg-[#1B1E25] border border-[#2A2E37] text-[#E5E7EB] uppercase">
+                          {block.category}
+                        </span>
+                        <span className="font-mono-tech text-[9px] text-[#656D79] truncate">
+                          {block.domain}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-medium text-[#F1F3F5] truncate">
+                        {block.name}
+                      </div>
+                      <div className="grid grid-cols-[1fr_auto_auto] border border-[#23252A] mt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => addChromeBlock(block)}
+                          className="h-[24px] px-2 bg-[#2563EB]/15 hover:bg-[#2563EB] text-[#F1F3F5] text-[10px] font-medium flex items-center justify-center gap-1 border-r border-[#23252A] cursor-pointer transition-colors"
+                        >
+                          <Plus className="w-3 h-3" strokeWidth={2} />
+                          {uiLocale === "ru" ? "На холст" : "Qo'shish"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenPreview({
+                              kind: "catalog",
+                              block,
+                              sourceTag: "OPEN-UI",
+                            })
+                          }
+                          title={uiLocale === "ru" ? "Предпросмотр" : "Oldindan ko'rish"}
+                          className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#1B1E25] text-[#98A0AC] hover:text-[#F1F3F5] border-r border-[#23252A] flex items-center justify-center cursor-pointer"
+                        >
+                          <Eye className="w-3 h-3" strokeWidth={1.5} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenPromptDrawer(block)}
+                          title="Open UI Design Prompt"
+                          className="h-[24px] px-2 bg-[#0E1014] hover:bg-[#1B1E25] text-[#98A0AC] hover:text-[#F1F3F5] flex items-center justify-center cursor-pointer"
+                        >
+                          <FileCode2 className="w-3 h-3" strokeWidth={1.5} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : null}
         </div>
       ) : null}
 

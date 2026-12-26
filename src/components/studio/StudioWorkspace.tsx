@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useProjectStore } from "@/store/useProjectStore";
 import type { BlockType, CustomChromeBlock } from "@/types/project";
+import {
+  BlockPreviewModal,
+  type BlockPreviewTarget,
+} from "./BlockPreviewModal";
 import { CanvasViewport } from "./CanvasViewport";
 import { ChromePromptDrawer } from "./ChromePromptDrawer";
 import { CmsWorkspace } from "./CmsWorkspace";
@@ -19,6 +23,7 @@ export function StudioWorkspace() {
   const redo = useProjectStore((s) => s.redo);
   const activeTab = useProjectStore((s) => s.activeTab);
   const uiLocale = useProjectStore((s) => s.uiLocale);
+  const addBlock = useProjectStore((s) => s.addBlock);
   const addChromeBlock = useProjectStore((s) => s.addChromeBlock);
 
   const [draggingPreset, setDraggingPreset] = useState<BlockType | null>(null);
@@ -27,6 +32,9 @@ export function StudioWorkspace() {
   const [customBlocks, setCustomBlocks] = useState<CustomChromeBlock[]>([]);
   const [loadingCustomBlocks, setLoadingCustomBlocks] = useState(false);
   const [promptBlock, setPromptBlock] = useState<CustomChromeBlock | null>(null);
+  const [previewTarget, setPreviewTarget] = useState<BlockPreviewTarget | null>(
+    null
+  );
   const [selectedCmsCategoryId, setSelectedCmsCategoryId] = useState<string>("all");
   const [exportOpen, setExportOpen] = useState(false);
 
@@ -131,6 +139,7 @@ export function StudioWorkspace() {
           onRefreshCustomBlocks={() => void fetchCustomBlocks()}
           onDeleteCustomBlock={(id) => void handleDeleteCustomBlock(id)}
           onOpenPromptDrawer={(block) => setPromptBlock(block)}
+          onOpenPreview={(target) => setPreviewTarget(target)}
           onPaletteDragStart={(type) => setDraggingPreset(type)}
           onPaletteDragEnd={() => setDraggingPreset(null)}
           onChromeDragStart={(block) => setDraggingChromeBlock(block)}
@@ -164,6 +173,16 @@ export function StudioWorkspace() {
 
       {exportOpen ? (
         <ExportModal onClose={() => setExportOpen(false)} />
+      ) : null}
+
+      {previewTarget ? (
+        <BlockPreviewModal
+          target={previewTarget}
+          onClose={() => setPreviewTarget(null)}
+          onInsertStandard={(type) => addBlock(type)}
+          onInsertCatalog={(blk, adapt) => addChromeBlock(blk, undefined, adapt)}
+          onOpenPromptDrawer={(blk) => setPromptBlock(blk)}
+        />
       ) : null}
     </div>
   );
